@@ -2,6 +2,8 @@
 
 ### Alumno: Enzo Benjamin Romero
 ### Curso: 6to 5ta
+n**Página online:** https://retrolace.netlify.app
+**API online:** https://biblioteca-retro-api.onrender.com/docs
 
 ---
 

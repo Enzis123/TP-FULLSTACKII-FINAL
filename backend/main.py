@@ -10,6 +10,7 @@ from routers import (
 app = FastAPI(title="Biblioteca de juegos retro")
 
 origenes_permitidos = [
+    "https://retrolace.netlify.app",
     "http://127.0.0.1:5500",
     "http://localhost:5500",
     "null",
