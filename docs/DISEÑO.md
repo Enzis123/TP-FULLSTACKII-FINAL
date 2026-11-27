@@ -2,72 +2,7 @@
 
 ## 1. Diagrama entidad-relación
 
-```mermaid
-erDiagram
-    DESARROLLADORAS ||--o{ JUEGOS : publica
-    JUEGOS ||--|{ JUEGO_CONSOLA : "sale para"
-    CONSOLAS ||--o{ JUEGO_CONSOLA : tiene
-    JUEGOS ||--|{ JUEGO_GENERO : "es de"
-    GENEROS ||--o{ JUEGO_GENERO : agrupa
-    JUEGOS ||--o{ EJEMPLARES : "tiene copias"
-    CONSOLAS ||--o{ EJEMPLARES : "copia para"
-    SOCIOS ||--o{ PRESTAMOS : retira
-    EJEMPLARES ||--o{ PRESTAMOS : "se presta en"
-
-    DESARROLLADORAS {
-        uuid id PK
-        text nombre UK
-        text pais
-    }
-    CONSOLAS {
-        uuid id PK
-        text nombre UK
-        text fabricante
-        int año_lanzamiento
-    }
-    GENEROS {
-        uuid id PK
-        text nombre UK
-    }
-    JUEGOS {
-        uuid id PK
-        text titulo
-        int año_lanzamiento
-        text clasificacion_edad
-        uuid desarrolladora_id FK
-    }
-    JUEGO_CONSOLA {
-        uuid juego_id PK,FK
-        uuid consola_id PK,FK
-    }
-    JUEGO_GENERO {
-        uuid juego_id PK,FK
-        uuid genero_id PK,FK
-    }
-    EJEMPLARES {
-        uuid id PK
-        uuid juego_id FK
-        uuid consola_id FK
-        text estado_conservacion
-        bool disponible
-    }
-    SOCIOS {
-        uuid id PK
-        text nombre
-        text apellido
-        text email UK
-        text telefono
-        bool activo
-    }
-    PRESTAMOS {
-        uuid id PK
-        uuid socio_id FK
-        uuid ejemplar_id FK
-        date fecha_prestamo
-        date fecha_vencimiento
-        date fecha_devolucion
-    }
-```
+![DER](graficos/der.png)
 
 **Justificación.** Son 9 tablas: las 7 cosas que nombra el enunciado más 2 tablas intermedias.
 

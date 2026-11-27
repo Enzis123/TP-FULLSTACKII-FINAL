@@ -62,25 +62,15 @@ TP-FULLSTACKII-FINAL/
 │   ├── socios.html + socios.js
 │   └── style.css
 └── docs/
-    └── DISEÑO.md                  → documento de diseño (DER, borrados, decisiones, SQL)
+    ├── DISEÑO.md                  → documento de diseño (DER, borrados, decisiones, SQL)
+    └── graficos/                  → DER, arquitectura y préstamo (Excalidraw)
 ```
 
 ---
 
 ## Las tablas (DER)
 
-```mermaid
-erDiagram
-    DESARROLLADORAS ||--o{ JUEGOS : publica
-    JUEGOS ||--|{ JUEGO_CONSOLA : "sale para"
-    CONSOLAS ||--o{ JUEGO_CONSOLA : tiene
-    JUEGOS ||--|{ JUEGO_GENERO : "es de"
-    GENEROS ||--o{ JUEGO_GENERO : agrupa
-    JUEGOS ||--o{ EJEMPLARES : "tiene copias"
-    CONSOLAS ||--o{ EJEMPLARES : "copia para"
-    SOCIOS ||--o{ PRESTAMOS : retira
-    EJEMPLARES ||--o{ PRESTAMOS : "se presta en"
-```
+![DER](docs/graficos/der.png)
 
 | Tabla | Para qué está | Campos |
 |---|---|---|
@@ -218,6 +208,8 @@ Todas están en `managers/manager.py`:
 
 ## Cómo se conectan las partes
 
+![Arquitectura](docs/graficos/arquitectura.png)
+
 ```
 Router (endpoint)  →  get_manager()  →  get_db()
 recibe el pedido      arma el manager   abre la conexión a Supabase
@@ -230,6 +222,14 @@ respuesta
 * **Manager** (`manager.py`): tiene el SQL y las reglas. Recibe la conexión cuando se crea: eso es la **inyección de dependencias**.
 * **Modelos** (`models/`): igual que `modelServicios` en el TP anterior. `modelJuegos` es lo que llega al crear, `modelJuegosActualizar` lo que llega al editar y `modelJuegosLeer` lo que devuelve la API.
 * **Errores** (`errores.py`): el manager lanza `NoEncontrado`, `Conflicto` o `DatoInvalido`, y `main.py` los convierte en 404, 409 o 422.
+
+---
+
+### Ejemplo: registrar un préstamo
+
+![Registrar préstamo](docs/graficos/solicitud-prestamo.png)
+
+Los gráficos están hechos con Excalidraw: los `.excalidraw` de `docs/graficos/` se pueden abrir en excalidraw.com para editarlos.
 
 ---
 
@@ -280,3 +280,4 @@ El proyecto mantiene la forma de trabajar de [GreenScapes](https://github.com/En
 | **python-dotenv** | Leer la conexión desde el `.env` |
 | **HTML, CSS y JavaScript** | Frontend (`fetch` para hablar con la API) |
 | **Git y GitHub** | Control de versiones |
+| **Excalidraw** | Diagramas (DER, arquitectura y préstamo) |
