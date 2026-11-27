@@ -76,7 +76,7 @@ routers/routerJuegos.py         interfaces/interfaces.py       managers/manager.
 
 ## 6. SQL de las tablas
 
-Las tablas se crearon una sola vez en Supabase con un script temporal (ya borrado). Para volver a crearlas, se pega esto en el **SQL Editor** de Supabase:
+Las tablas se crearon desde Supabase, con el **SQL Editor** del panel. Para volver a crearlas, se pega esto ahí:
 
 ```sql
 CREATE TABLE IF NOT EXISTS desarrolladoras (
