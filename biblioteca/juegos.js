@@ -1,0 +1,44 @@
+let API = "http://127.0.0.1:8000";
+
+
+fetch(API + "/consolas")
+    .then(res => res.json())
+    .then(consolas => {
+        consolas.forEach(c => {
+            document.getElementById("consola").innerHTML += `<option value="${c.id}">${c.nombre}</option>`;
+        });
+    });
+
+
+function cargar() {
+    const titulo = document.getElementById("titulo").value;
+    const consola = document.getElementById("consola").value;
+
+    let url = API + "/juegos?";
+    if (titulo) url += "titulo=" + encodeURIComponent(titulo) + "&";
+    if (consola) url += "consola_id=" + consola;
+
+    fetch(url)
+        .then(res => res.json())
+        .then(juegos => {
+            let html = "";
+            juegos.forEach(j => {
+                html += `
+                    <div class="card">
+                        <h3>${j.titulo}</h3>
+                        <p class="datos">${j.año_lanzamiento} · ${j.desarrolladora} · ${j.clasificacion_edad}</p>
+                        <div class="chips">${j.consolas.map(c => `<span class="chip consola">${c}</span>`).join("")}</div>
+                        <div class="chips">${j.generos.map(g => `<span class="chip">${g}</span>`).join("")}</div>
+                        <span class="badge ${j.ejemplares_disponibles > 0 ? "" : "no"}">
+                            ${j.ejemplares_disponibles} ${j.ejemplares_disponibles === 1 ? "disponible" : "disponibles"}
+                        </span>
+                    </div>
+                `;
+            });
+            if (juegos.length === 0) html = `<p class="vacio">No hay juegos con esa búsqueda.</p>`;
+            document.getElementById("lista_juegos").innerHTML = html;
+        })
+        .catch(() => alert("No se pudo conectar con la API. ¿Está corriendo la API (fastapi dev main.py)?"));
+}
+
+cargar();

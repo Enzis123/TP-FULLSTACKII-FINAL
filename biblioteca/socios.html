@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Socios · Biblioteca Retro</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <h1>Socios</h1>
+    <nav>
+        <a href="index.html">Catálogo</a>
+        <a href="admin.html">Mostrador</a>
+        <a href="socios.html">Socios</a>
+    </nav>
+</header>
+
+<main>
+    <form id="formulario" onsubmit="guardar(event)">
+        <h2 id="titulo_form">Agregar socio</h2>
+        <input type="hidden" id="id">
+        <input type="text" id="nombre" placeholder="Nombre" required>
+        <input type="text" id="apellido" placeholder="Apellido" required>
+        <input type="email" id="email" placeholder="Email" required>
+        <input type="tel" id="telefono" placeholder="Teléfono (opcional)">
+        <label class="check"><input type="checkbox" id="activo" checked> Activo</label>
+        <button type="submit" class="btn">Guardar</button>
+        <button type="button" class="btn gris" onclick="limpiar()">Cancelar</button>
+        <p id="mensaje" class="mensaje"></p>
+    </form>
+
+    <table>
+        <thead>
+            <tr><th>Socio</th><th>Email</th><th>Teléfono</th><th>Estado</th><th></th></tr>
+        </thead>
+        <tbody id="tabla"></tbody>
+    </table>
+</main>
+
+<footer>
+    <p>&copy; Biblioteca Retro</p>
+</footer>
+
+<script src="socios.js"></script>
+</body>
+</html>

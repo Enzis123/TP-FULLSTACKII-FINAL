@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biblioteca Retro</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <h1>Biblioteca Retro</h1>
+    <nav>
+        <a href="index.html">Catálogo</a>
+        <a href="admin.html">Mostrador</a>
+        <a href="socios.html">Socios</a>
+    </nav>
+</header>
+
+<main>
+    <div class="filtros">
+        <input type="search" id="titulo" placeholder="Buscar título..." oninput="cargar()">
+        <select id="consola" onchange="cargar()">
+            <option value="">Todas las consolas</option>
+        </select>
+    </div>
+
+    <div id="lista_juegos" class="grid"></div>
+</main>
+
+<footer>
+    <p>&copy; Biblioteca Retro</p>
+</footer>
+
+<script src="juegos.js"></script>
+</body>
+</html>
