@@ -146,6 +146,20 @@ La API queda en `http://127.0.0.1:8000` y la documentación en `http://127.0.0.1
 
 Con la API corriendo, abrir `biblioteca/index.html` con **Live Server** (`http://127.0.0.1:5500`) o con doble clic.
 
+### Online
+
+| Parte | Dónde está | Cómo está configurada |
+|---|---|---|
+| Frontend | **Netlify** → https://retrolace.netlify.app | Publica la carpeta `biblioteca`, sin comando de build. |
+| API | **Render** → https://biblioteca-retro-api.onrender.com/docs | Carpeta `backend`, build `pip install -r requirements.txt`, inicio `fastapi run main.py --port $PORT` y la variable `NEW_URL_SUPABASE` cargada en Render (no en el código). |
+| Base de datos | **Supabase** | La misma base que se usa en local. |
+
+* Los tres `.js` definen la dirección de la API: si la página está en Netlify usan la API de Render, y si no, la local (`127.0.0.1:8000`).
+* En `main.py`, la lista `origenes_permitidos` de CORS tiene la página de Netlify, Live Server (puerto 5500) y `"null"` (el HTML abierto con doble clic).
+* Cada vez que se sube algo a `main` en GitHub, Netlify y Render se actualizan solos.
+
+> La API online está en el plan gratis de Render: si nadie la usa un rato "se duerme" y la primera petición tarda unos 50 segundos. Como la base está en Supabase y no en el servidor, los datos no se pierden cuando Render se reinicia.
+
 ---
 
 ## Endpoints
@@ -267,6 +281,7 @@ El proyecto mantiene la forma de trabajar de [GreenScapes](https://github.com/En
 | Estilo | Verde, tema parques | Retro: negro, rojo y naranja | Va con el tema de juegos viejos (fuentes pixeladas y líneas de televisor). |
 | Comentarios en el código | Algunos | Ninguno | El código queda limpio; la explicación está en este README y en `docs/DISEÑO.md`. |
 | Creación de tablas | `init_db()` en el código | Desde Supabase (SQL Editor) | Las tablas se crean una sola vez, desde el panel de Supabase. El SQL quedó guardado en `docs/DISEÑO.md` por si hay que volver a crearlas. |
+| Datos online | Se perdían cuando Render reiniciaba (SQLite estaba en el servidor) | No se pierden | La base está en Supabase, fuera de Render. En Render solo se carga la variable `NEW_URL_SUPABASE`. |
 
 ---
 
@@ -283,4 +298,6 @@ El proyecto mantiene la forma de trabajar de [GreenScapes](https://github.com/En
 | **python-dotenv** | Leer la conexión desde el `.env` |
 | **HTML, CSS y JavaScript** | Frontend (`fetch` para hablar con la API) |
 | **Git y GitHub** | Control de versiones |
+| **Netlify** | Publicar el frontend |
+| **Render** | Publicar la API |
 | **Excalidraw** | Diagramas (DER, arquitectura y préstamo) |
