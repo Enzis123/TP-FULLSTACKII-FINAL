@@ -1,6 +1,6 @@
 from datetime import date
 from errores import NoEncontrado, Conflicto, DatoInvalido
-from interfaces.interfaces import IDesarrolladoras, IConsolas, IGeneros, IJuegos, IEjemplares, ISocios, IPrestamos
+from interfaces.interfaces import InterfacesDesarrolladoras, InterfacesConsolas, InterfacesGeneros, InterfacesJuegos, InterfacesEjemplares, InterfacesSocios, InterfacesPrestamos
 from models.modelDesarrolladoras import modelDesarrolladoras, modelDesarrolladorasLeer
 from models.modelConsolas import modelConsolas, modelConsolasLeer
 from models.modelGeneros import modelGenerosLeer
@@ -29,7 +29,7 @@ def nombre_repetido(db, tabla, nombre, id_actual=None):
     return fila is not None
 
 
-class ManagerDesarrolladoras(IDesarrolladoras):
+class ManagerDesarrolladoras(InterfacesDesarrolladoras):
 
     def __init__(self, db):
         self.db = db
@@ -83,7 +83,7 @@ class ManagerDesarrolladoras(IDesarrolladoras):
         return ManagerJuegos(self.db).listar(desarrolladora_id=id)
 
 
-class ManagerConsolas(IConsolas):
+class ManagerConsolas(InterfacesConsolas):
 
     def __init__(self, db):
         self.db = db
@@ -159,7 +159,7 @@ class ManagerConsolas(IConsolas):
         return ManagerJuegos(self.db).listar(consola_id=id)
 
 
-class ManagerGeneros(IGeneros):
+class ManagerGeneros(InterfacesGeneros):
 
     def __init__(self, db):
         self.db = db
@@ -222,7 +222,7 @@ LEFT JOIN desarrolladoras d ON d.id = j.desarrolladora_id
 """
 
 
-class ManagerJuegos(IJuegos):
+class ManagerJuegos(InterfacesJuegos):
 
     def __init__(self, db):
         self.db = db
@@ -434,7 +434,7 @@ LEFT JOIN consolas c ON c.id = e.consola_id
 """
 
 
-class ManagerEjemplares(IEjemplares):
+class ManagerEjemplares(InterfacesEjemplares):
 
     def __init__(self, db):
         self.db = db
@@ -498,7 +498,7 @@ class ManagerEjemplares(IEjemplares):
         return {"mensaje": "Ejemplar borrado"}
 
 
-class ManagerSocios(ISocios):
+class ManagerSocios(InterfacesSocios):
 
     def __init__(self, db):
         self.db = db
@@ -585,7 +585,7 @@ def calcular_estado(prestamo):
     return "vigente"
 
 
-class ManagerPrestamos(IPrestamos):
+class ManagerPrestamos(InterfacesPrestamos):
 
     def __init__(self, db):
         self.db = db

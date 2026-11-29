@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 
 
-class IDesarrolladoras(ABC):
+class InterfacesDesarrolladoras(ABC):
     @abstractmethod
     def listar(self, nombre): pass
 
@@ -21,7 +21,7 @@ class IDesarrolladoras(ABC):
     def juegos(self, id): pass
 
 
-class IConsolas(ABC):
+class InterfacesConsolas(ABC):
     @abstractmethod
     def listar(self, nombre): pass
 
@@ -41,7 +41,7 @@ class IConsolas(ABC):
     def juegos(self, id): pass
 
 
-class IGeneros(ABC):
+class InterfacesGeneros(ABC):
     @abstractmethod
     def listar(self, nombre): pass
 
@@ -61,7 +61,7 @@ class IGeneros(ABC):
     def juegos(self, id): pass
 
 
-class IJuegos(ABC):
+class InterfacesJuegos(ABC):
     @abstractmethod
     def listar(self, titulo, genero_id, consola_id, desarrolladora_id, año_desde, año_hasta, clasificacion_edad): pass
 
@@ -90,7 +90,7 @@ class IJuegos(ABC):
     def ejemplares(self, id): pass
 
 
-class IEjemplares(ABC):
+class InterfacesEjemplares(ABC):
     @abstractmethod
     def listar(self, juego_id, consola_id, estado_conservacion, disponible): pass
 
@@ -107,7 +107,7 @@ class IEjemplares(ABC):
     def borrar(self, id): pass
 
 
-class ISocios(ABC):
+class InterfacesSocios(ABC):
     @abstractmethod
     def listar(self, nombre, activo): pass
 
@@ -127,7 +127,7 @@ class ISocios(ABC):
     def historial(self, id): pass
 
 
-class IPrestamos(ABC):
+class InterfacesPrestamos(ABC):
     @abstractmethod
     def listar(self, socio_id, ejemplar_id, estado): pass
 

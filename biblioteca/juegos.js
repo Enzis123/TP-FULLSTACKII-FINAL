@@ -12,14 +12,24 @@ fetch(API + "/consolas")
         });
     });
 
+fetch(API + "/generos")
+    .then(res => res.json())
+    .then(generos => {
+        generos.forEach(g => {
+            document.getElementById("genero").innerHTML += `<option value="${g.id}">${g.nombre}</option>`;
+        });
+    });
+
 
 function cargar() {
     const titulo = document.getElementById("titulo").value;
     const consola = document.getElementById("consola").value;
+    const genero = document.getElementById("genero").value;
 
     let url = API + "/juegos?";
     if (titulo) url += "titulo=" + encodeURIComponent(titulo) + "&";
-    if (consola) url += "consola_id=" + consola;
+    if (consola) url += "consola_id=" + consola + "&";
+    if (genero) url += "genero_id=" + genero;
 
     fetch(url)
         .then(res => res.json())

@@ -20,7 +20,7 @@
 * **¿Para quién es?** La biblioteca es un **local físico con un mostrador**. Los cartuchos se entregan y se reciben en mano, así que el préstamo lo registra el **cajero** cuando el socio va al local; el socio no pide préstamos desde su casa. El sistema controla las reglas (máximo 3 préstamos, sin vencidos, socio activo) en el momento en que el cajero registra el préstamo.
 
 * La app tiene tres páginas:
-  * **Catálogo** (`index.html`) — **para los socios**, pública: todos los juegos, con búsqueda por título y por consola, y cuántas copias hay disponibles. Sirve para fijarse desde casa si hay copias antes de ir al local.
+  * **Catálogo** (`index.html`) — **para los socios**, pública: todos los juegos, con búsqueda por título, por consola y por género (acción, lucha, plataformas…), y cuántas copias hay disponibles. Sirve para fijarse desde casa si hay copias antes de ir al local.
   * **Mostrador** (`admin.html`) — **para el cajero**: registrar un préstamo con sus fechas (año-mes-día), ver lo que falta devolver **agrupado por socio**, cambiar las fechas de un préstamo, registrar devoluciones y ver los vencidos con el email del socio para avisarle.
   * **Socios** (`socios.html`) — **para el cajero**: anotar socios nuevos, editarlos y darlos de baja (ponerlos inactivos).
 
@@ -235,7 +235,7 @@ respuesta
 ```
 
 * **Router:** recibe el pedido, se lo pasa al manager y devuelve lo que este responde. No tiene SQL.
-* **Interfaz** (`interfaces.py`): dice qué métodos tiene que tener cada manager. El router usa la interfaz (por ejemplo `IJuegos`), no la clase concreta.
+* **Interfaz** (`interfaces.py`): dice qué métodos tiene que tener cada manager. El router usa la interfaz (por ejemplo `InterfacesJuegos`), no la clase concreta.
 * **Manager** (`manager.py`): tiene el SQL y las reglas. Recibe la conexión cuando se crea: eso es la **inyección de dependencias**.
 * **Modelos** (`models/`): igual que `modelServicios` en el TP anterior. `modelJuegos` es lo que llega al crear, `modelJuegosActualizar` lo que llega al editar y `modelJuegosLeer` lo que devuelve la API.
 * **Errores** (`errores.py`): el manager lanza `NoEncontrado`, `Conflicto` o `DatoInvalido`, y `main.py` los convierte en 404, 409 o 422.
