@@ -1,7 +1,5 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from errores import NoEncontrado, Conflicto, DatoInvalido
 from routers import (
     routerDesarrolladoras, routerConsolas, routerGeneros, routerJuegos,
     routerEjemplares, routerSocios, routerPrestamos,
@@ -30,18 +28,3 @@ app.include_router(routerJuegos.router)
 app.include_router(routerEjemplares.router)
 app.include_router(routerSocios.router)
 app.include_router(routerPrestamos.router)
-
-
-@app.exception_handler(NoEncontrado)
-def no_encontrado(request, error):
-    return JSONResponse(status_code=404, content={"detail": str(error)})
-
-
-@app.exception_handler(Conflicto)
-def conflicto(request, error):
-    return JSONResponse(status_code=409, content={"detail": str(error)})
-
-
-@app.exception_handler(DatoInvalido)
-def dato_invalido(request, error):
-    return JSONResponse(status_code=422, content={"detail": str(error)})

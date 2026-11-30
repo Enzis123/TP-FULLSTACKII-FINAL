@@ -1,5 +1,5 @@
 import uuid
-from errores import NoEncontrado, Conflicto, DatoInvalido
+from fastapi import HTTPException
 from interfaces.interfaces import InterfacesConsolas
 from models.modelConsolas import modelConsolasLeer
 from managers.managerJuegos import ManagerJuegos
@@ -19,12 +19,12 @@ class ManagerConsolas(InterfacesConsolas):
     def buscar(self, id):
         fila = self.db.execute("SELECT * FROM consolas WHERE id = %s", (id,)).fetchone()
         if fila is None:
-            raise NoEncontrado(f"No existe la consola {id}")
+            raise HTTPException(status_code=404, detail=f"No existe la consola {id}")
         return modelConsolasLeer(**fila)
 
     def crear(self, d):
         if self.db.execute("SELECT * FROM consolas WHERE nombre = %s", (d.nombre,)).fetchone():
-            raise Conflicto(f"Ya existe la consola {d.nombre}")
+            raise HTTPException(status_code=409, detail=f"Ya existe la consola {d.nombre}")
         id = uuid.uuid4()
         self.db.execute(
             "INSERT INTO consolas (id, nombre, fabricante, año_lanzamiento) VALUES (%s, %s, %s, %s)",
@@ -38,7 +38,7 @@ class ManagerConsolas(InterfacesConsolas):
         if d.nombre:
             otra = self.db.execute("SELECT * FROM consolas WHERE nombre = %s", (d.nombre,)).fetchone()
             if otra and otra["id"] != id:
-                raise Conflicto(f"Ya existe la consola {d.nombre}")
+                raise HTTPException(status_code=409, detail=f"Ya existe la consola {d.nombre}")
         if d.año_lanzamiento:
             juegos = self.db.execute(
                 "SELECT j.id, j.titulo, j.año_lanzamiento FROM juegos j "
@@ -57,7 +57,7 @@ class ManagerConsolas(InterfacesConsolas):
                     if c["id"] != id and c["año_lanzamiento"] < mas_antigua:
                         mas_antigua = c["año_lanzamiento"]
                 if j["año_lanzamiento"] < mas_antigua:
-                    raise DatoInvalido(
+                    raise HTTPException(status_code=422, detail=
                         f"No se puede: {j['titulo']} ({j['año_lanzamiento']}) quedaría antes que su consola más antigua"
                     )
         self.db.execute(
@@ -71,7 +71,7 @@ class ManagerConsolas(InterfacesConsolas):
     def borrar(self, id):
         self.buscar(id)
         if self.db.execute("SELECT * FROM juego_consola WHERE consola_id = %s", (id,)).fetchone():
-            raise Conflicto("No se puede borrar: la consola tiene juegos")
+            raise HTTPException(status_code=409, detail="No se puede borrar: la consola tiene juegos")
         self.db.execute("DELETE FROM consolas WHERE id = %s", (id,))
         self.db.commit()
         return {"mensaje": "Consola borrada"}

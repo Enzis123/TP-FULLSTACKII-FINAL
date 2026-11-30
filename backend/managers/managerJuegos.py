@@ -1,5 +1,5 @@
 import uuid
-from errores import NoEncontrado, Conflicto, DatoInvalido
+from fastapi import HTTPException
 from interfaces.interfaces import InterfacesJuegos
 from models.modelDesarrolladoras import modelDesarrolladoras
 from models.modelConsolas import modelConsolas, modelConsolasLeer
@@ -76,7 +76,7 @@ class ManagerJuegos(InterfacesJuegos):
     def buscar(self, id):
         juego = self.db.execute(SELECT_JUEGOS + " WHERE j.id = %s", (id,)).fetchone()
         if juego is None:
-            raise NoEncontrado(f"No existe el juego {id}")
+            raise HTTPException(status_code=404, detail=f"No existe el juego {id}")
         consolas = self.db.execute(
             "SELECT c.nombre FROM juego_consola jc LEFT JOIN consolas c ON c.id = jc.consola_id "
             "WHERE jc.juego_id = %s",
@@ -97,21 +97,21 @@ class ManagerJuegos(InterfacesJuegos):
 
     def crear(self, d):
         if not d.consola_ids or not d.genero_ids:
-            raise DatoInvalido("El juego tiene que tener al menos una consola y un género")
+            raise HTTPException(status_code=422, detail="El juego tiene que tener al menos una consola y un género")
         if not self.db.execute("SELECT * FROM desarrolladoras WHERE id = %s", (d.desarrolladora_id,)).fetchone():
-            raise NoEncontrado(f"No existe la desarrolladora {d.desarrolladora_id}")
+            raise HTTPException(status_code=404, detail=f"No existe la desarrolladora {d.desarrolladora_id}")
         mas_antigua = None
         for consola_id in d.consola_ids:
             consola = self.db.execute("SELECT * FROM consolas WHERE id = %s", (consola_id,)).fetchone()
             if consola is None:
-                raise NoEncontrado(f"No existe la consola {consola_id}")
+                raise HTTPException(status_code=404, detail=f"No existe la consola {consola_id}")
             if mas_antigua is None or consola["año_lanzamiento"] < mas_antigua["año_lanzamiento"]:
                 mas_antigua = consola
         for genero_id in d.genero_ids:
             if not self.db.execute("SELECT * FROM generos WHERE id = %s", (genero_id,)).fetchone():
-                raise NoEncontrado(f"No existe el género {genero_id}")
+                raise HTTPException(status_code=404, detail=f"No existe el género {genero_id}")
         if d.año_lanzamiento < mas_antigua["año_lanzamiento"]:
-            raise DatoInvalido(
+            raise HTTPException(status_code=422, detail=
                 f"El juego ({d.año_lanzamiento}) no puede ser anterior a su consola más antigua: "
                 f"{mas_antigua['nombre']} ({mas_antigua['año_lanzamiento']})"
             )
@@ -138,7 +138,7 @@ class ManagerJuegos(InterfacesJuegos):
     def editar(self, id, d):
         actual = self.db.execute("SELECT * FROM juegos WHERE id = %s", (id,)).fetchone()
         if actual is None:
-            raise NoEncontrado(f"No existe el juego {id}")
+            raise HTTPException(status_code=404, detail=f"No existe el juego {id}")
 
         filas = self.db.execute("SELECT consola_id FROM juego_consola WHERE juego_id = %s", (id,)).fetchall()
         consolas_actuales = [f["consola_id"] for f in filas]
@@ -151,21 +151,21 @@ class ManagerJuegos(InterfacesJuegos):
         genero_ids = d.genero_ids or generos_actuales
 
         if not consola_ids or not genero_ids:
-            raise DatoInvalido("El juego tiene que tener al menos una consola y un género")
+            raise HTTPException(status_code=422, detail="El juego tiene que tener al menos una consola y un género")
         if not self.db.execute("SELECT * FROM desarrolladoras WHERE id = %s", (desarrolladora_id,)).fetchone():
-            raise NoEncontrado(f"No existe la desarrolladora {desarrolladora_id}")
+            raise HTTPException(status_code=404, detail=f"No existe la desarrolladora {desarrolladora_id}")
         mas_antigua = None
         for consola_id in consola_ids:
             consola = self.db.execute("SELECT * FROM consolas WHERE id = %s", (consola_id,)).fetchone()
             if consola is None:
-                raise NoEncontrado(f"No existe la consola {consola_id}")
+                raise HTTPException(status_code=404, detail=f"No existe la consola {consola_id}")
             if mas_antigua is None or consola["año_lanzamiento"] < mas_antigua["año_lanzamiento"]:
                 mas_antigua = consola
         for genero_id in genero_ids:
             if not self.db.execute("SELECT * FROM generos WHERE id = %s", (genero_id,)).fetchone():
-                raise NoEncontrado(f"No existe el género {genero_id}")
+                raise HTTPException(status_code=404, detail=f"No existe el género {genero_id}")
         if año < mas_antigua["año_lanzamiento"]:
-            raise DatoInvalido(
+            raise HTTPException(status_code=422, detail=
                 f"El juego ({año}) no puede ser anterior a su consola más antigua: "
                 f"{mas_antigua['nombre']} ({mas_antigua['año_lanzamiento']})"
             )
@@ -175,7 +175,7 @@ class ManagerJuegos(InterfacesJuegos):
                 if consola_id not in d.consola_ids and self.db.execute(
                     "SELECT * FROM ejemplares WHERE juego_id = %s AND consola_id = %s", (id, consola_id)
                 ).fetchone():
-                    raise Conflicto("No se puede quitar una consola que tiene ejemplares de este juego")
+                    raise HTTPException(status_code=409, detail="No se puede quitar una consola que tiene ejemplares de este juego")
             self.db.execute("DELETE FROM juego_consola WHERE juego_id = %s", (id,))
             guardadas = []
             for consola_id in d.consola_ids:
@@ -205,11 +205,11 @@ class ManagerJuegos(InterfacesJuegos):
         if self.db.execute(
             "SELECT * FROM ejemplares WHERE juego_id = %s AND disponible = FALSE", (id,)
         ).fetchone():
-            raise Conflicto("No se puede borrar: el juego tiene ejemplares prestados")
+            raise HTTPException(status_code=409, detail="No se puede borrar: el juego tiene ejemplares prestados")
         if self.db.execute(
             "SELECT * FROM prestamos p LEFT JOIN ejemplares e ON e.id = p.ejemplar_id WHERE e.juego_id = %s", (id,)
         ).fetchone():
-            raise Conflicto("No se puede borrar: el juego tiene historial de préstamos")
+            raise HTTPException(status_code=409, detail="No se puede borrar: el juego tiene historial de préstamos")
         self.db.execute("DELETE FROM juegos WHERE id = %s", (id,))
         self.db.commit()
         return {"mensaje": "Juego borrado"}
@@ -221,7 +221,7 @@ class ManagerJuegos(InterfacesJuegos):
             (id,),
         ).fetchone()
         if juego is None:
-            raise NoEncontrado(f"No existe el juego {id}")
+            raise HTTPException(status_code=404, detail=f"No existe el juego {id}")
 
         consolas = self.db.execute(
             "SELECT c.nombre, c.fabricante, c.año_lanzamiento FROM consolas c "

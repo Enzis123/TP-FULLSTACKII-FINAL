@@ -1,5 +1,5 @@
 import uuid
-from errores import NoEncontrado, Conflicto
+from fastapi import HTTPException
 from interfaces.interfaces import InterfacesDesarrolladoras
 from models.modelDesarrolladoras import modelDesarrolladorasLeer
 from managers.managerJuegos import ManagerJuegos
@@ -19,12 +19,12 @@ class ManagerDesarrolladoras(InterfacesDesarrolladoras):
     def buscar(self, id):
         fila = self.db.execute("SELECT * FROM desarrolladoras WHERE id = %s", (id,)).fetchone()
         if fila is None:
-            raise NoEncontrado(f"No existe la desarrolladora {id}")
+            raise HTTPException(status_code=404, detail=f"No existe la desarrolladora {id}")
         return modelDesarrolladorasLeer(**fila)
 
     def crear(self, d):
         if self.db.execute("SELECT * FROM desarrolladoras WHERE nombre = %s", (d.nombre,)).fetchone():
-            raise Conflicto(f"Ya existe la desarrolladora {d.nombre}")
+            raise HTTPException(status_code=409, detail=f"Ya existe la desarrolladora {d.nombre}")
         id = uuid.uuid4()
         self.db.execute(
             "INSERT INTO desarrolladoras (id, nombre, pais) VALUES (%s, %s, %s)", (id, d.nombre, d.pais)
@@ -37,7 +37,7 @@ class ManagerDesarrolladoras(InterfacesDesarrolladoras):
         if d.nombre:
             otra = self.db.execute("SELECT * FROM desarrolladoras WHERE nombre = %s", (d.nombre,)).fetchone()
             if otra and otra["id"] != id:
-                raise Conflicto(f"Ya existe la desarrolladora {d.nombre}")
+                raise HTTPException(status_code=409, detail=f"Ya existe la desarrolladora {d.nombre}")
         self.db.execute(
             "UPDATE desarrolladoras SET nombre = %s, pais = %s WHERE id = %s",
             (d.nombre or actual.nombre, d.pais or actual.pais, id),
@@ -48,7 +48,7 @@ class ManagerDesarrolladoras(InterfacesDesarrolladoras):
     def borrar(self, id):
         self.buscar(id)
         if self.db.execute("SELECT * FROM juegos WHERE desarrolladora_id = %s", (id,)).fetchone():
-            raise Conflicto("No se puede borrar: la desarrolladora tiene juegos")
+            raise HTTPException(status_code=409, detail="No se puede borrar: la desarrolladora tiene juegos")
         self.db.execute("DELETE FROM desarrolladoras WHERE id = %s", (id,))
         self.db.commit()
         return {"mensaje": "Desarrolladora borrada"}

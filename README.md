@@ -34,8 +34,7 @@
 TP-FULLSTACKII-FINAL/
 ├── README.md
 ├── backend/
-│   ├── main.py                    → app FastAPI, CORS, routers y errores
-│   ├── errores.py                 → errores propios (404, 409, 422)
+│   ├── main.py                    → app FastAPI, CORS y routers
 │   ├── models/                    → modelos Pydantic (modelX, modelXActualizar y modelXLeer)
 │   │   ├── modelDesarrolladoras.py
 │   │   ├── modelConsolas.py
@@ -244,7 +243,7 @@ respuesta
 * **Interfaz** (`interfaces.py`): dice qué métodos tiene que tener cada manager. El router usa la interfaz (por ejemplo `InterfacesJuegos`), no la clase concreta.
 * **Manager** (`managers/managerX.py`, uno por recurso): tiene el SQL y las reglas. Recibe la conexión cuando se crea: eso es la **inyección de dependencias**.
 * **Modelos** (`models/`): igual que `modelServicios` en el TP anterior. `modelJuegos` es lo que llega al crear, `modelJuegosActualizar` lo que llega al editar y `modelJuegosLeer` lo que devuelve la API.
-* **Errores** (`errores.py`): el manager lanza `NoEncontrado`, `Conflicto` o `DatoInvalido`, y `main.py` los convierte en 404, 409 o 422.
+* **Errores** (`HTTPException` de FastAPI): el manager hace `raise HTTPException(status_code=..., detail="mensaje")` y la API responde ese código con el mensaje: 404 si no existe, 409 si choca con una regla y 422 si el dato está mal.
 
 ---
 
@@ -272,7 +271,7 @@ El proyecto mantiene la forma de trabajar de [GreenScapes](https://github.com/En
 | `get_manager()` en cada router | Las rutas usaban `Depends(get_db)` | `Depends(get_manager)`, que a su vez usa `get_db` | Lo pide la consigna: el endpoint recibe su manager y el manager su conexión; ningún endpoint los crea. |
 | Models | `modelServicios` | `modelX`, `modelXActualizar` y `modelXLeer` | La consigna pide modelos separados para crear, editar y leer. Son simples, sin `Field`, igual que `modelServicios`. |
 | Valores permitidos | — | `Literal[...]` en el model | Para que la clasificación (`E`, `T`…) o el estado (`bueno`, `malo`…) solo acepten esas opciones, sin hacer tablas aparte. |
-| `errores.py` | No existía | `NoEncontrado`, `Conflicto`, `DatoInvalido` | La consigna pide errores propios con su código HTTP. Antes, si el id no existía, la API respondía 200 con un mensaje. |
+| Errores | `return {"mensaje": ...}` con código 200 | `raise HTTPException(status_code=404/409/422, detail=...)` | Cada error responde con su código HTTP. Antes, si el id no existía, la API respondía 200 con un mensaje, como si hubiera salido bien. |
 | Códigos de respuesta | Siempre 200 | 201, 404, 409 y 422 | Cada respuesta dice qué pasó: creado, no existe, choca con una regla o dato inválido. |
 | Rutas | `/ver_servicios`, `/agregar_servicios`… | `/juegos` con GET, POST, PUT, DELETE | La consigna pide rutas dinámicas (`/juegos/{id}`) y filtros (`?titulo=mario`); el método HTTP dice la acción. |
 | `LEFT JOIN` | Una sola tabla, sin uniones | Las consultas juntan tablas con `LEFT JOIN` | La consigna pide respuestas que combinan varias tablas (por ejemplo, la ficha del juego). |

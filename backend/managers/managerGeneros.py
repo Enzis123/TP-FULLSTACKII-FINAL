@@ -1,5 +1,5 @@
 import uuid
-from errores import NoEncontrado, Conflicto
+from fastapi import HTTPException
 from interfaces.interfaces import InterfacesGeneros
 from models.modelGeneros import modelGenerosLeer
 from managers.managerJuegos import ManagerJuegos
@@ -19,12 +19,12 @@ class ManagerGeneros(InterfacesGeneros):
     def buscar(self, id):
         fila = self.db.execute("SELECT * FROM generos WHERE id = %s", (id,)).fetchone()
         if fila is None:
-            raise NoEncontrado(f"No existe el género {id}")
+            raise HTTPException(status_code=404, detail=f"No existe el género {id}")
         return modelGenerosLeer(**fila)
 
     def crear(self, d):
         if self.db.execute("SELECT * FROM generos WHERE nombre = %s", (d.nombre,)).fetchone():
-            raise Conflicto(f"Ya existe el género {d.nombre}")
+            raise HTTPException(status_code=409, detail=f"Ya existe el género {d.nombre}")
         id = uuid.uuid4()
         self.db.execute("INSERT INTO generos (id, nombre) VALUES (%s, %s)", (id, d.nombre))
         self.db.commit()
@@ -35,7 +35,7 @@ class ManagerGeneros(InterfacesGeneros):
         if d.nombre:
             otra = self.db.execute("SELECT * FROM generos WHERE nombre = %s", (d.nombre,)).fetchone()
             if otra and otra["id"] != id:
-                raise Conflicto(f"Ya existe el género {d.nombre}")
+                raise HTTPException(status_code=409, detail=f"Ya existe el género {d.nombre}")
         self.db.execute("UPDATE generos SET nombre = %s WHERE id = %s", (d.nombre or actual.nombre, id))
         self.db.commit()
         return self.buscar(id)
@@ -43,7 +43,7 @@ class ManagerGeneros(InterfacesGeneros):
     def borrar(self, id):
         self.buscar(id)
         if self.db.execute("SELECT * FROM juego_genero WHERE genero_id = %s", (id,)).fetchone():
-            raise Conflicto("No se puede borrar: el género tiene juegos")
+            raise HTTPException(status_code=409, detail="No se puede borrar: el género tiene juegos")
         self.db.execute("DELETE FROM generos WHERE id = %s", (id,))
         self.db.commit()
         return {"mensaje": "Género borrado"}

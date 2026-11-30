@@ -1,5 +1,5 @@
 import uuid
-from errores import NoEncontrado, Conflicto, DatoInvalido
+from fastapi import HTTPException
 from interfaces.interfaces import InterfacesEjemplares
 from models.modelEjemplares import modelEjemplaresLeer
 
@@ -41,18 +41,18 @@ class ManagerEjemplares(InterfacesEjemplares):
     def buscar(self, id):
         fila = self.db.execute(SELECT_EJEMPLARES + " WHERE e.id = %s", (id,)).fetchone()
         if fila is None:
-            raise NoEncontrado(f"No existe el ejemplar {id}")
+            raise HTTPException(status_code=404, detail=f"No existe el ejemplar {id}")
         return modelEjemplaresLeer(**fila)
 
     def crear(self, d):
         if not self.db.execute("SELECT * FROM juegos WHERE id = %s", (d.juego_id,)).fetchone():
-            raise NoEncontrado(f"No existe el juego {d.juego_id}")
+            raise HTTPException(status_code=404, detail=f"No existe el juego {d.juego_id}")
         if not self.db.execute("SELECT * FROM consolas WHERE id = %s", (d.consola_id,)).fetchone():
-            raise NoEncontrado(f"No existe la consola {d.consola_id}")
+            raise HTTPException(status_code=404, detail=f"No existe la consola {d.consola_id}")
         if not self.db.execute(
             "SELECT * FROM juego_consola WHERE juego_id = %s AND consola_id = %s", (d.juego_id, d.consola_id)
         ).fetchone():
-            raise DatoInvalido("Ese juego no salió para esa consola")
+            raise HTTPException(status_code=422, detail="Ese juego no salió para esa consola")
         id = uuid.uuid4()
         self.db.execute(
             "INSERT INTO ejemplares (id, juego_id, consola_id, estado_conservacion) VALUES (%s, %s, %s, %s)",
@@ -70,9 +70,9 @@ class ManagerEjemplares(InterfacesEjemplares):
     def borrar(self, id):
         ejemplar = self.buscar(id)
         if not ejemplar.disponible:
-            raise Conflicto("No se puede borrar: el ejemplar está prestado")
+            raise HTTPException(status_code=409, detail="No se puede borrar: el ejemplar está prestado")
         if self.db.execute("SELECT * FROM prestamos WHERE ejemplar_id = %s", (id,)).fetchone():
-            raise Conflicto("No se puede borrar: el ejemplar tiene historial de préstamos")
+            raise HTTPException(status_code=409, detail="No se puede borrar: el ejemplar tiene historial de préstamos")
         self.db.execute("DELETE FROM ejemplares WHERE id = %s", (id,))
         self.db.commit()
         return {"mensaje": "Ejemplar borrado"}
