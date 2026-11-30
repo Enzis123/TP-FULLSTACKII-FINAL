@@ -48,7 +48,6 @@ class ManagerDesarrolladoras(InterfacesDesarrolladoras):
 
     def listar(self, nombre=None):
         filas = self.db.execute("SELECT * FROM desarrolladoras").fetchall()
-        filas.sort(key=lambda f: f["nombre"])
         if nombre:
             filas = [f for f in filas if contiene(f["nombre"], nombre)]
         return [modelDesarrolladorasLeer(**f) for f in filas]
@@ -100,7 +99,6 @@ class ManagerConsolas(InterfacesConsolas):
 
     def listar(self, nombre=None):
         filas = self.db.execute("SELECT * FROM consolas").fetchall()
-        filas.sort(key=lambda f: f["año_lanzamiento"])
         if nombre:
             filas = [f for f in filas if contiene(f["nombre"], nombre)]
         return [modelConsolasLeer(**f) for f in filas]
@@ -178,7 +176,6 @@ class ManagerGeneros(InterfacesGeneros):
 
     def listar(self, nombre=None):
         filas = self.db.execute("SELECT * FROM generos").fetchall()
-        filas.sort(key=lambda f: f["nombre"])
         if nombre:
             filas = [f for f in filas if contiene(f["nombre"], nombre)]
         return [modelGenerosLeer(**f) for f in filas]
@@ -257,7 +254,6 @@ class ManagerJuegos(InterfacesJuegos):
             valores.append(clasificacion_edad)
 
         filas = self.db.execute(consulta + armar_where(condiciones), valores).fetchall()
-        filas.sort(key=lambda f: f["titulo"])
         if titulo:
             filas = [f for f in filas if contiene(f["titulo"], titulo)]
         return [self.completar(f) for f in filas]
@@ -270,17 +266,15 @@ class ManagerJuegos(InterfacesJuegos):
 
     def completar(self, juego):
         consolas = self.db.execute(
-            "SELECT c.nombre, c.año_lanzamiento FROM juego_consola jc LEFT JOIN consolas c ON c.id = jc.consola_id "
+            "SELECT c.nombre FROM juego_consola jc LEFT JOIN consolas c ON c.id = jc.consola_id "
             "WHERE jc.juego_id = %s",
             (juego["id"],),
         ).fetchall()
-        consolas.sort(key=lambda c: c["año_lanzamiento"])
         generos = self.db.execute(
             "SELECT g.nombre FROM juego_genero jg LEFT JOIN generos g ON g.id = jg.genero_id "
             "WHERE jg.juego_id = %s",
             (juego["id"],),
         ).fetchall()
-        generos.sort(key=lambda g: g["nombre"])
         disponibles = self.db.execute(
             "SELECT * FROM ejemplares WHERE juego_id = %s AND disponible = TRUE", (juego["id"],)
         ).fetchall()
@@ -364,13 +358,11 @@ class ManagerJuegos(InterfacesJuegos):
             "LEFT JOIN juego_consola jc ON jc.consola_id = c.id WHERE jc.juego_id = %s",
             (id,),
         ).fetchall()
-        consolas.sort(key=lambda c: c["año_lanzamiento"])
         generos = self.db.execute(
             "SELECT g.nombre FROM generos g LEFT JOIN juego_genero jg ON jg.genero_id = g.id "
             "WHERE jg.juego_id = %s",
             (id,),
         ).fetchall()
-        generos.sort(key=lambda g: g["nombre"])
         copias = self.db.execute("SELECT * FROM ejemplares WHERE juego_id = %s", (id,)).fetchall()
         disponibles = [e for e in copias if e["disponible"]]
 
@@ -393,7 +385,6 @@ class ManagerJuegos(InterfacesJuegos):
             "WHERE jc.juego_id = %s",
             (id,),
         ).fetchall()
-        filas.sort(key=lambda f: f["año_lanzamiento"])
         return [modelConsolasLeer(**f) for f in filas]
 
     def generos(self, id):
@@ -403,7 +394,6 @@ class ManagerJuegos(InterfacesJuegos):
             "WHERE jg.juego_id = %s",
             (id,),
         ).fetchall()
-        filas.sort(key=lambda f: f["nombre"])
         return [modelGenerosLeer(**f) for f in filas]
 
     def ejemplares(self, id):
@@ -485,7 +475,6 @@ class ManagerEjemplares(InterfacesEjemplares):
             condiciones.append("e.disponible = %s")
             valores.append(disponible)
         filas = self.db.execute(SELECT_EJEMPLARES + armar_where(condiciones), valores).fetchall()
-        filas.sort(key=lambda f: f["juego"])
         return [modelEjemplaresLeer(**f) for f in filas]
 
     def buscar(self, id):
@@ -538,7 +527,6 @@ class ManagerSocios(InterfacesSocios):
             filas = self.db.execute("SELECT * FROM socios").fetchall()
         else:
             filas = self.db.execute("SELECT * FROM socios WHERE activo = %s", (activo,)).fetchall()
-        filas.sort(key=lambda f: (f["apellido"], f["nombre"]))
         if nombre:
             filas = [f for f in filas if contiene(f["nombre"], nombre) or contiene(f["apellido"], nombre)]
         return [modelSociosLeer(**f) for f in filas]
@@ -633,7 +621,6 @@ class ManagerPrestamos(InterfacesPrestamos):
             condiciones.append("p.ejemplar_id = %s")
             valores.append(ejemplar_id)
         filas = self.db.execute(SELECT_PRESTAMOS + armar_where(condiciones), valores).fetchall()
-        filas.sort(key=lambda f: f["fecha_prestamo"], reverse=True)
 
         prestamos = []
         for f in filas:
@@ -739,7 +726,6 @@ class ManagerPrestamos(InterfacesPrestamos):
             "WHERE p.fecha_devolucion IS NULL AND p.fecha_vencimiento < %s",
             (hoy(),),
         ).fetchall()
-        filas.sort(key=lambda f: f["fecha_vencimiento"])
         return [
             modelPrestamosVencido(
                 id=f["id"],
