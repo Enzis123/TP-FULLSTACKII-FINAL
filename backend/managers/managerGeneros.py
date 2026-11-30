@@ -1,0 +1,52 @@
+import uuid
+from errores import NoEncontrado, Conflicto
+from interfaces.interfaces import InterfacesGeneros
+from models.modelGeneros import modelGenerosLeer
+from managers.funciones import elegir, contiene, nombre_repetido
+from managers.managerJuegos import ManagerJuegos
+
+
+class ManagerGeneros(InterfacesGeneros):
+
+    def __init__(self, db):
+        self.db = db
+
+    def listar(self, nombre=None):
+        filas = self.db.execute("SELECT * FROM generos").fetchall()
+        if nombre:
+            filas = [f for f in filas if contiene(f["nombre"], nombre)]
+        return [modelGenerosLeer(**f) for f in filas]
+
+    def buscar(self, id):
+        fila = self.db.execute("SELECT * FROM generos WHERE id = %s", (id,)).fetchone()
+        if fila is None:
+            raise NoEncontrado(f"No existe el género {id}")
+        return modelGenerosLeer(**fila)
+
+    def crear(self, d):
+        if nombre_repetido(self.db, "generos", d.nombre):
+            raise Conflicto(f"Ya existe el género {d.nombre}")
+        id = uuid.uuid4()
+        self.db.execute("INSERT INTO generos (id, nombre) VALUES (%s, %s)", (id, d.nombre))
+        self.db.commit()
+        return self.buscar(id)
+
+    def editar(self, id, d):
+        actual = self.buscar(id)
+        if d.nombre and nombre_repetido(self.db, "generos", d.nombre, id):
+            raise Conflicto(f"Ya existe el género {d.nombre}")
+        self.db.execute("UPDATE generos SET nombre = %s WHERE id = %s", (elegir(d.nombre, actual.nombre), id))
+        self.db.commit()
+        return self.buscar(id)
+
+    def borrar(self, id):
+        self.buscar(id)
+        if self.db.execute("SELECT * FROM juego_genero WHERE genero_id = %s", (id,)).fetchone():
+            raise Conflicto("No se puede borrar: el género tiene juegos")
+        self.db.execute("DELETE FROM generos WHERE id = %s", (id,))
+        self.db.commit()
+        return {"mensaje": "Género borrado"}
+
+    def juegos(self, id):
+        self.buscar(id)
+        return ManagerJuegos(self.db).listar(genero_id=id)

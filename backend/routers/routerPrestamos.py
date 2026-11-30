@@ -3,7 +3,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends
 from database.database_conn import get_db
 from interfaces.interfaces import InterfacesPrestamos
-from managers.manager import ManagerPrestamos
+from managers.managerPrestamos import ManagerPrestamos
 from models.modelPrestamos import modelPrestamos, modelPrestamosActualizar, modelPrestamosLeer, modelPrestamosVencido
 
 router = APIRouter(prefix="/prestamos", tags=["Préstamos"])

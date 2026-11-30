@@ -47,7 +47,14 @@ TP-FULLSTACKII-FINAL/
 │   ├── interfaces/
 │   │   └── interfaces.py          → una interfaz (clase abstracta) por manager
 │   ├── managers/
-│   │   └── manager.py             → una clase por entidad: consultas SQL y reglas de negocio
+│   │   ├── funciones.py           → funciones de ayuda que usan varios managers (hoy, elegir, contiene…)
+│   │   ├── managerDesarrolladoras.py
+│   │   ├── managerConsolas.py
+│   │   ├── managerGeneros.py
+│   │   ├── managerJuegos.py
+│   │   ├── managerEjemplares.py
+│   │   ├── managerSocios.py
+│   │   └── managerPrestamos.py    → un manager por recurso: consultas SQL y reglas de negocio
 │   ├── routers/                   → un router por recurso
 │   │   ├── routerDesarrolladoras.py
 │   │   ├── routerConsolas.py
@@ -210,7 +217,7 @@ Cada recurso tiene **listar**, **buscar por id**, **crear**, **editar** y **borr
 
 ## Reglas de negocio
 
-Todas están en `managers/manager.py`:
+Están en los managers (`managers/managerX.py`), sobre todo en `managerPrestamos.py`:
 
 1. Un ejemplar no disponible no puede prestarse.
 2. Solo un socio activo puede retirar préstamos.
@@ -236,7 +243,7 @@ respuesta
 
 * **Router:** recibe el pedido, se lo pasa al manager y devuelve lo que este responde. No tiene SQL.
 * **Interfaz** (`interfaces.py`): dice qué métodos tiene que tener cada manager. El router usa la interfaz (por ejemplo `InterfacesJuegos`), no la clase concreta.
-* **Manager** (`manager.py`): tiene el SQL y las reglas. Recibe la conexión cuando se crea: eso es la **inyección de dependencias**.
+* **Manager** (`managers/managerX.py`, uno por recurso): tiene el SQL y las reglas. Recibe la conexión cuando se crea: eso es la **inyección de dependencias**.
 * **Modelos** (`models/`): igual que `modelServicios` en el TP anterior. `modelJuegos` es lo que llega al crear, `modelJuegosActualizar` lo que llega al editar y `modelJuegosLeer` lo que devuelve la API.
 * **Errores** (`errores.py`): el manager lanza `NoEncontrado`, `Conflicto` o `DatoInvalido`, y `main.py` los convierte en 404, 409 o 422.
 
@@ -252,7 +259,7 @@ Los gráficos están hechos con Excalidraw: los `.excalidraw` de `docs/graficos/
 
 ## Cambios respecto del TP anterior y por qué
 
-El proyecto mantiene la forma de trabajar de [GreenScapes](https://github.com/Enzis123/full-stackiiiiiiiiii): las mismas carpetas (`models`, `managers`, `database`), un `manager.py`, models al estilo de `modelServicios`, un `main.py` corto y un frontend en HTML/CSS/JS con `fetch`. Lo que se agregó o cambió es esto:
+El proyecto mantiene la forma de trabajar de [GreenScapes](https://github.com/Enzis123/full-stackiiiiiiiiii): las mismas carpetas (`models`, `managers`, `database`), models al estilo de `modelServicios`, un `main.py` corto y un frontend en HTML/CSS/JS con `fetch`. Lo que se agregó o cambió es esto:
 
 | Qué cambió | Antes (GreenScapes) | Ahora | Por qué |
 |---|---|---|---|
@@ -262,7 +269,7 @@ El proyecto mantiene la forma de trabajar de [GreenScapes](https://github.com/En
 | Nombres con ñ | — | `año_lanzamiento`, `año_desde` | Para escribir bien en castellano. PostgreSQL y Python aceptan la ñ. |
 | `routers/` | Las rutas estaban en `main.py` | Un router por recurso | Lo pide la consigna: cada recurso con su router, registrado en `main.py`. |
 | `interfaces/interfaces.py` | No existía | Una clase abstracta por manager | Lo pide la consigna: cada manager cumple un contrato y los endpoints dependen de la interfaz. |
-| `manager.py` | Funciones sueltas | Una clase por recurso | Lo pide la consigna (programación orientada a objetos). Cada clase recibe la conexión al crearse. |
+| Managers | Funciones sueltas en un `manager.py` | Una clase por recurso, cada una en su archivo (`managerJuegos.py`…) | Lo pide la consigna (programación orientada a objetos). Cada clase recibe la conexión al crearse. |
 | `get_manager()` en cada router | Las rutas usaban `Depends(get_db)` | `Depends(get_manager)`, que a su vez usa `get_db` | Lo pide la consigna: el endpoint recibe su manager y el manager su conexión; ningún endpoint los crea. |
 | Models | `modelServicios` | `modelX`, `modelXActualizar` y `modelXLeer` | La consigna pide modelos separados para crear, editar y leer. Son simples, sin `Field`, igual que `modelServicios`. |
 | Valores permitidos | — | `Literal[...]` en el model | Para que la clasificación (`E`, `T`…) o el estado (`bueno`, `malo`…) solo acepten esas opciones, sin hacer tablas aparte. |

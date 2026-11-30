@@ -34,7 +34,7 @@ Los managers controlan las reglas **antes** de borrar y responden 409 con un men
 ## 3. Interfaces, managers, dependencias y endpoints
 
 ```
-routers/routerJuegos.py          interfaces/interfaces.py              managers/manager.py
+routers/routerJuegos.py          interfaces/interfaces.py              managers/managerJuegos.py
   @router.get("/juegos")   →     class InterfacesJuegos(ABC)    ←     class ManagerJuegos(InterfacesJuegos)
   manager: InterfacesJuegos =    (lista de métodos                     (SQL + reglas)
     Depends(get_manager)          obligatorios)                              ↑
@@ -44,7 +44,7 @@ routers/routerJuegos.py          interfaces/interfaces.py              managers/
 ```
 
 * **`interfaces.py`** tiene una clase abstracta por manager (`InterfacesDesarrolladoras`, `InterfacesConsolas`, `InterfacesGeneros`, `InterfacesJuegos`, `InterfacesEjemplares`, `InterfacesSocios`, `InterfacesPrestamos`) con los métodos obligatorios: `listar`, `buscar`, `crear`, `editar`, `borrar` y los propios de cada una (`ficha`, `devolver`, `vencidos`, `historial`…).
-* **`manager.py`** tiene una clase por entidad que hereda de su interfaz. Recibe la conexión en el constructor (`__init__(self, db)`) y tiene todo el SQL y las 8 reglas. Las consultas que juntan tablas usan `LEFT JOIN`. Cada método que guarda algo termina con `self.db.commit()`, igual que en GreenScapes: si algo falla antes, no se guarda nada (por ejemplo, nunca queda un préstamo registrado con el cartucho todavía "disponible").
+* **`managers/`** tiene un archivo por entidad (`managerJuegos.py`, `managerSocios.py`…) con una clase que hereda de su interfaz. Las funciones de ayuda que usan varios (`hoy`, `armar_where`, `elegir`, `contiene`, `nombre_repetido`) están en `funciones.py`. Cada manager recibe la conexión en el constructor (`__init__(self, db)`); entre todos tienen el SQL y las 8 reglas. Las consultas que juntan tablas usan `LEFT JOIN`. Cada método que guarda algo termina con `self.db.commit()`, igual que en GreenScapes: si algo falla antes, no se guarda nada (por ejemplo, nunca queda un préstamo registrado con el cartucho todavía "disponible").
 * **Cada router** tiene su función `get_manager`. FastAPI primero ejecuta `get_db()` (abre la conexión), después `get_manager()` (crea el manager con esa conexión) y recién ahí llama al endpoint. El endpoint declara el tipo como **la interfaz** y no abre conexiones ni crea managers por su cuenta.
 * **Modelos**: para cada recurso hay un `modelX` (crear), un `modelXActualizar` (todo opcional) y un `modelXLeer`. Son simples, como `modelServicios`: solo el nombre y el tipo de cada campo. Pydantic controla los tipos (texto, número, UUID, fecha) y los valores permitidos con `Literal`; lo que depende de la base (que exista la consola, que el juego tenga al menos una consola, las fechas) lo controla el manager. La ficha del juego (`modelJuegosFicha`) anida la desarrolladora y las consolas, y los vencidos (`modelPrestamosVencido`) anidan al socio, sin mostrar sus ids.
 * **`errores.py`**: `NoEncontrado` (404), `Conflicto` (409) y `DatoInvalido` (422). `main.py` los convierte en respuesta HTTP.

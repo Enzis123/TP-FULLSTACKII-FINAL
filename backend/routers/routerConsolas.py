@@ -2,7 +2,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from database.database_conn import get_db
 from interfaces.interfaces import InterfacesConsolas
-from managers.manager import ManagerConsolas
+from managers.managerConsolas import ManagerConsolas
 from models.modelConsolas import modelConsolas, modelConsolasActualizar, modelConsolasLeer
 from models.modelJuegos import modelJuegosLeer
 

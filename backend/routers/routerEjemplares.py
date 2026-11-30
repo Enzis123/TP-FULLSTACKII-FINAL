@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from database.database_conn import get_db
 from interfaces.interfaces import InterfacesEjemplares
-from managers.manager import ManagerEjemplares
+from managers.managerEjemplares import ManagerEjemplares
 from models.modelEjemplares import modelEjemplares, modelEjemplaresActualizar, modelEjemplaresLeer
 
 router = APIRouter(prefix="/ejemplares", tags=["Ejemplares"])
