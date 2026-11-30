@@ -47,7 +47,7 @@ TP-FULLSTACKII-FINAL/
 │   ├── interfaces/
 │   │   └── interfaces.py          → una interfaz (clase abstracta) por manager
 │   ├── managers/
-│   │   ├── funciones.py           → funciones de ayuda que usan varios managers (hoy, elegir, contiene…)
+│   │   ├── funciones.py           → elegir(): al editar, deja el valor que estaba si no se mandó uno nuevo
 │   │   ├── managerDesarrolladoras.py
 │   │   ├── managerConsolas.py
 │   │   ├── managerGeneros.py

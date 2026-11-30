@@ -2,7 +2,7 @@ import uuid
 from errores import NoEncontrado, Conflicto
 from interfaces.interfaces import InterfacesSocios
 from models.modelSocios import modelSociosLeer
-from managers.funciones import elegir, contiene
+from managers.funciones import elegir
 from managers.managerPrestamos import ManagerPrestamos
 
 
@@ -17,7 +17,7 @@ class ManagerSocios(InterfacesSocios):
         else:
             filas = self.db.execute("SELECT * FROM socios WHERE activo = %s", (activo,)).fetchall()
         if nombre:
-            filas = [f for f in filas if contiene(f["nombre"], nombre) or contiene(f["apellido"], nombre)]
+            filas = [f for f in filas if nombre.lower() in f["nombre"].lower() or nombre.lower() in f["apellido"].lower()]
         return [modelSociosLeer(**f) for f in filas]
 
     def buscar(self, id):
@@ -27,7 +27,7 @@ class ManagerSocios(InterfacesSocios):
         return modelSociosLeer(**fila)
 
     def crear(self, d):
-        if self.email_repetido(d.email):
+        if self.db.execute("SELECT * FROM socios WHERE email = %s", (d.email,)).fetchone():
             raise Conflicto(f"Ya existe un socio con el email {d.email}")
         id = uuid.uuid4()
         self.db.execute(
@@ -39,8 +39,10 @@ class ManagerSocios(InterfacesSocios):
 
     def editar(self, id, d):
         actual = self.buscar(id)
-        if d.email and self.email_repetido(d.email, id):
-            raise Conflicto(f"Ya existe un socio con el email {d.email}")
+        if d.email:
+            otro = self.db.execute("SELECT * FROM socios WHERE email = %s", (d.email,)).fetchone()
+            if otro and otro["id"] != id:
+                raise Conflicto(f"Ya existe un socio con el email {d.email}")
         self.db.execute(
             "UPDATE socios SET nombre = %s, apellido = %s, email = %s, telefono = %s, activo = %s WHERE id = %s",
             (elegir(d.nombre, actual.nombre), elegir(d.apellido, actual.apellido), elegir(d.email, actual.email),
@@ -60,10 +62,3 @@ class ManagerSocios(InterfacesSocios):
     def historial(self, id):
         self.buscar(id)
         return ManagerPrestamos(self.db).historial_de_socio(id)
-
-    def email_repetido(self, email, id_actual=None):
-        filas = self.db.execute("SELECT * FROM socios").fetchall()
-        for f in filas:
-            if f["email"].lower() == email.lower() and f["id"] != id_actual:
-                return True
-        return False

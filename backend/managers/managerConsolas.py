@@ -2,7 +2,7 @@ import uuid
 from errores import NoEncontrado, Conflicto, DatoInvalido
 from interfaces.interfaces import InterfacesConsolas
 from models.modelConsolas import modelConsolasLeer
-from managers.funciones import elegir, contiene, nombre_repetido
+from managers.funciones import elegir
 from managers.managerJuegos import ManagerJuegos
 
 
@@ -14,7 +14,7 @@ class ManagerConsolas(InterfacesConsolas):
     def listar(self, nombre=None):
         filas = self.db.execute("SELECT * FROM consolas").fetchall()
         if nombre:
-            filas = [f for f in filas if contiene(f["nombre"], nombre)]
+            filas = [f for f in filas if nombre.lower() in f["nombre"].lower()]
         return [modelConsolasLeer(**f) for f in filas]
 
     def buscar(self, id):
@@ -24,7 +24,7 @@ class ManagerConsolas(InterfacesConsolas):
         return modelConsolasLeer(**fila)
 
     def crear(self, d):
-        if nombre_repetido(self.db, "consolas", d.nombre):
+        if self.db.execute("SELECT * FROM consolas WHERE nombre = %s", (d.nombre,)).fetchone():
             raise Conflicto(f"Ya existe la consola {d.nombre}")
         id = uuid.uuid4()
         self.db.execute(
@@ -36,8 +36,10 @@ class ManagerConsolas(InterfacesConsolas):
 
     def editar(self, id, d):
         actual = self.buscar(id)
-        if d.nombre and nombre_repetido(self.db, "consolas", d.nombre, id):
-            raise Conflicto(f"Ya existe la consola {d.nombre}")
+        if d.nombre:
+            otra = self.db.execute("SELECT * FROM consolas WHERE nombre = %s", (d.nombre,)).fetchone()
+            if otra and otra["id"] != id:
+                raise Conflicto(f"Ya existe la consola {d.nombre}")
         if d.año_lanzamiento:
             self.controlar_año_de_sus_juegos(id, d.año_lanzamiento)
         self.db.execute(

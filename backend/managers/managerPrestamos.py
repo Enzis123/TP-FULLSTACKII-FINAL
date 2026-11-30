@@ -1,9 +1,9 @@
 import uuid
+from datetime import date
 from errores import NoEncontrado, Conflicto, DatoInvalido
 from interfaces.interfaces import InterfacesPrestamos
 from models.modelSocios import modelSocios
 from models.modelPrestamos import modelPrestamosLeer, modelPrestamosVencido
-from managers.funciones import hoy, armar_where
 
 
 MAX_PRESTAMOS = 3
@@ -30,7 +30,7 @@ def armar_prestamo(fila):
 def calcular_estado(prestamo):
     if prestamo["fecha_devolucion"] is not None:
         return "devuelto"
-    if prestamo["fecha_vencimiento"] < hoy():
+    if prestamo["fecha_vencimiento"] < date.today():
         return "vencido"
     return "vigente"
 
@@ -49,7 +49,10 @@ class ManagerPrestamos(InterfacesPrestamos):
         if ejemplar_id:
             condiciones.append("p.ejemplar_id = %s")
             valores.append(ejemplar_id)
-        filas = self.db.execute(SELECT_PRESTAMOS + armar_where(condiciones), valores).fetchall()
+        consulta = SELECT_PRESTAMOS
+        if condiciones:
+            consulta += " WHERE " + " AND ".join(condiciones)
+        filas = self.db.execute(consulta, valores).fetchall()
 
         prestamos = []
         for f in filas:
@@ -65,7 +68,7 @@ class ManagerPrestamos(InterfacesPrestamos):
         return modelPrestamosLeer(**armar_prestamo(fila))
 
     def crear(self, d):
-        fecha_prestamo = d.fecha_prestamo or hoy()
+        fecha_prestamo = d.fecha_prestamo or date.today()
         if d.fecha_vencimiento < fecha_prestamo:
             raise DatoInvalido("La fecha de vencimiento no puede ser antes de la fecha del préstamo")
 
@@ -80,7 +83,7 @@ class ManagerPrestamos(InterfacesPrestamos):
             "SELECT * FROM prestamos WHERE socio_id = %s AND fecha_devolucion IS NULL", (d.socio_id,)
         ).fetchall()
         for p in sin_devolver:
-            if p["fecha_vencimiento"] < hoy():
+            if p["fecha_vencimiento"] < date.today():
                 raise Conflicto("El socio tiene préstamos vencidos: primero tiene que devolverlos")
         if len(sin_devolver) >= MAX_PRESTAMOS:
             raise Conflicto(f"El socio ya tiene {MAX_PRESTAMOS} préstamos vigentes")
@@ -111,7 +114,7 @@ class ManagerPrestamos(InterfacesPrestamos):
         if prestamo["fecha_devolucion"] is not None:
             raise Conflicto("Ese préstamo ya fue devuelto")
 
-        self.db.execute("UPDATE prestamos SET fecha_devolucion = %s WHERE id = %s", (hoy(), id))
+        self.db.execute("UPDATE prestamos SET fecha_devolucion = %s WHERE id = %s", (date.today(), id))
         self.db.execute("UPDATE ejemplares SET disponible = TRUE WHERE id = %s", (prestamo["ejemplar_id"],))
         self.db.commit()
         return self.buscar(id)
@@ -153,7 +156,7 @@ class ManagerPrestamos(InterfacesPrestamos):
             "LEFT JOIN juegos j ON j.id = e.juego_id "
             "LEFT JOIN consolas c ON c.id = e.consola_id "
             "WHERE p.fecha_devolucion IS NULL AND p.fecha_vencimiento < %s",
-            (hoy(),),
+            (date.today(),),
         ).fetchall()
         return [
             modelPrestamosVencido(
@@ -163,7 +166,7 @@ class ManagerPrestamos(InterfacesPrestamos):
                 consola=f["consola"],
                 fecha_prestamo=f["fecha_prestamo"],
                 fecha_vencimiento=f["fecha_vencimiento"],
-                dias_de_atraso=(hoy() - f["fecha_vencimiento"]).days,
+                dias_de_atraso=(date.today() - f["fecha_vencimiento"]).days,
             )
             for f in filas
         ]

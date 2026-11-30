@@ -2,7 +2,7 @@ import uuid
 from errores import NoEncontrado, Conflicto
 from interfaces.interfaces import InterfacesDesarrolladoras
 from models.modelDesarrolladoras import modelDesarrolladorasLeer
-from managers.funciones import elegir, contiene, nombre_repetido
+from managers.funciones import elegir
 from managers.managerJuegos import ManagerJuegos
 
 
@@ -14,7 +14,7 @@ class ManagerDesarrolladoras(InterfacesDesarrolladoras):
     def listar(self, nombre=None):
         filas = self.db.execute("SELECT * FROM desarrolladoras").fetchall()
         if nombre:
-            filas = [f for f in filas if contiene(f["nombre"], nombre)]
+            filas = [f for f in filas if nombre.lower() in f["nombre"].lower()]
         return [modelDesarrolladorasLeer(**f) for f in filas]
 
     def buscar(self, id):
@@ -24,7 +24,7 @@ class ManagerDesarrolladoras(InterfacesDesarrolladoras):
         return modelDesarrolladorasLeer(**fila)
 
     def crear(self, d):
-        if nombre_repetido(self.db, "desarrolladoras", d.nombre):
+        if self.db.execute("SELECT * FROM desarrolladoras WHERE nombre = %s", (d.nombre,)).fetchone():
             raise Conflicto(f"Ya existe la desarrolladora {d.nombre}")
         id = uuid.uuid4()
         self.db.execute(
@@ -35,8 +35,10 @@ class ManagerDesarrolladoras(InterfacesDesarrolladoras):
 
     def editar(self, id, d):
         actual = self.buscar(id)
-        if d.nombre and nombre_repetido(self.db, "desarrolladoras", d.nombre, id):
-            raise Conflicto(f"Ya existe la desarrolladora {d.nombre}")
+        if d.nombre:
+            otra = self.db.execute("SELECT * FROM desarrolladoras WHERE nombre = %s", (d.nombre,)).fetchone()
+            if otra and otra["id"] != id:
+                raise Conflicto(f"Ya existe la desarrolladora {d.nombre}")
         self.db.execute(
             "UPDATE desarrolladoras SET nombre = %s, pais = %s WHERE id = %s",
             (elegir(d.nombre, actual.nombre), elegir(d.pais, actual.pais), id),

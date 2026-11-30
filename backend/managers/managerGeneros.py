@@ -2,7 +2,7 @@ import uuid
 from errores import NoEncontrado, Conflicto
 from interfaces.interfaces import InterfacesGeneros
 from models.modelGeneros import modelGenerosLeer
-from managers.funciones import elegir, contiene, nombre_repetido
+from managers.funciones import elegir
 from managers.managerJuegos import ManagerJuegos
 
 
@@ -14,7 +14,7 @@ class ManagerGeneros(InterfacesGeneros):
     def listar(self, nombre=None):
         filas = self.db.execute("SELECT * FROM generos").fetchall()
         if nombre:
-            filas = [f for f in filas if contiene(f["nombre"], nombre)]
+            filas = [f for f in filas if nombre.lower() in f["nombre"].lower()]
         return [modelGenerosLeer(**f) for f in filas]
 
     def buscar(self, id):
@@ -24,7 +24,7 @@ class ManagerGeneros(InterfacesGeneros):
         return modelGenerosLeer(**fila)
 
     def crear(self, d):
-        if nombre_repetido(self.db, "generos", d.nombre):
+        if self.db.execute("SELECT * FROM generos WHERE nombre = %s", (d.nombre,)).fetchone():
             raise Conflicto(f"Ya existe el género {d.nombre}")
         id = uuid.uuid4()
         self.db.execute("INSERT INTO generos (id, nombre) VALUES (%s, %s)", (id, d.nombre))
@@ -33,8 +33,10 @@ class ManagerGeneros(InterfacesGeneros):
 
     def editar(self, id, d):
         actual = self.buscar(id)
-        if d.nombre and nombre_repetido(self.db, "generos", d.nombre, id):
-            raise Conflicto(f"Ya existe el género {d.nombre}")
+        if d.nombre:
+            otra = self.db.execute("SELECT * FROM generos WHERE nombre = %s", (d.nombre,)).fetchone()
+            if otra and otra["id"] != id:
+                raise Conflicto(f"Ya existe el género {d.nombre}")
         self.db.execute("UPDATE generos SET nombre = %s WHERE id = %s", (elegir(d.nombre, actual.nombre), id))
         self.db.commit()
         return self.buscar(id)

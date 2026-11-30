@@ -5,7 +5,7 @@ from models.modelDesarrolladoras import modelDesarrolladoras
 from models.modelConsolas import modelConsolas, modelConsolasLeer
 from models.modelGeneros import modelGenerosLeer
 from models.modelJuegos import modelJuegosLeer, modelJuegosFicha
-from managers.funciones import armar_where, elegir, contiene
+from managers.funciones import elegir
 from managers.managerEjemplares import ManagerEjemplares
 
 
@@ -47,9 +47,11 @@ class ManagerJuegos(InterfacesJuegos):
             condiciones.append("j.clasificacion_edad = %s")
             valores.append(clasificacion_edad)
 
-        filas = self.db.execute(consulta + armar_where(condiciones), valores).fetchall()
+        if condiciones:
+            consulta += " WHERE " + " AND ".join(condiciones)
+        filas = self.db.execute(consulta, valores).fetchall()
         if titulo:
-            filas = [f for f in filas if contiene(f["titulo"], titulo)]
+            filas = [f for f in filas if titulo.lower() in f["titulo"].lower()]
         return [self.completar(f) for f in filas]
 
     def buscar(self, id):

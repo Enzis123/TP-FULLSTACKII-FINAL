@@ -2,7 +2,6 @@ import uuid
 from errores import NoEncontrado, Conflicto, DatoInvalido
 from interfaces.interfaces import InterfacesEjemplares
 from models.modelEjemplares import modelEjemplaresLeer
-from managers.funciones import armar_where
 
 
 SELECT_EJEMPLARES = """
@@ -33,7 +32,10 @@ class ManagerEjemplares(InterfacesEjemplares):
         if disponible is not None:
             condiciones.append("e.disponible = %s")
             valores.append(disponible)
-        filas = self.db.execute(SELECT_EJEMPLARES + armar_where(condiciones), valores).fetchall()
+        consulta = SELECT_EJEMPLARES
+        if condiciones:
+            consulta += " WHERE " + " AND ".join(condiciones)
+        filas = self.db.execute(consulta, valores).fetchall()
         return [modelEjemplaresLeer(**f) for f in filas]
 
     def buscar(self, id):
