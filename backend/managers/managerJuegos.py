@@ -5,7 +5,6 @@ from models.modelDesarrolladoras import modelDesarrolladoras
 from models.modelConsolas import modelConsolas, modelConsolasLeer
 from models.modelGeneros import modelGenerosLeer
 from models.modelJuegos import modelJuegosLeer, modelJuegosFicha
-from managers.funciones import elegir
 from managers.managerEjemplares import ManagerEjemplares
 
 
@@ -52,27 +51,44 @@ class ManagerJuegos(InterfacesJuegos):
         filas = self.db.execute(consulta, valores).fetchall()
         if titulo:
             filas = [f for f in filas if titulo.lower() in f["titulo"].lower()]
-        return [self.completar(f) for f in filas]
+
+        juegos = []
+        for juego in filas:
+            consolas = self.db.execute(
+                "SELECT c.nombre FROM juego_consola jc LEFT JOIN consolas c ON c.id = jc.consola_id "
+                "WHERE jc.juego_id = %s",
+                (juego["id"],),
+            ).fetchall()
+            generos = self.db.execute(
+                "SELECT g.nombre FROM juego_genero jg LEFT JOIN generos g ON g.id = jg.genero_id "
+                "WHERE jg.juego_id = %s",
+                (juego["id"],),
+            ).fetchall()
+            disponibles = self.db.execute(
+                "SELECT * FROM ejemplares WHERE juego_id = %s AND disponible = TRUE", (juego["id"],)
+            ).fetchall()
+            juego["consolas"] = [c["nombre"] for c in consolas]
+            juego["generos"] = [g["nombre"] for g in generos]
+            juego["ejemplares_disponibles"] = len(disponibles)
+            juegos.append(modelJuegosLeer(**juego))
+        return juegos
 
     def buscar(self, id):
-        fila = self.db.execute(SELECT_JUEGOS + " WHERE j.id = %s", (id,)).fetchone()
-        if fila is None:
+        juego = self.db.execute(SELECT_JUEGOS + " WHERE j.id = %s", (id,)).fetchone()
+        if juego is None:
             raise NoEncontrado(f"No existe el juego {id}")
-        return self.completar(fila)
-
-    def completar(self, juego):
         consolas = self.db.execute(
             "SELECT c.nombre FROM juego_consola jc LEFT JOIN consolas c ON c.id = jc.consola_id "
             "WHERE jc.juego_id = %s",
-            (juego["id"],),
+            (id,),
         ).fetchall()
         generos = self.db.execute(
             "SELECT g.nombre FROM juego_genero jg LEFT JOIN generos g ON g.id = jg.genero_id "
             "WHERE jg.juego_id = %s",
-            (juego["id"],),
+            (id,),
         ).fetchall()
         disponibles = self.db.execute(
-            "SELECT * FROM ejemplares WHERE juego_id = %s AND disponible = TRUE", (juego["id"],)
+            "SELECT * FROM ejemplares WHERE juego_id = %s AND disponible = TRUE", (id,)
         ).fetchall()
         juego["consolas"] = [c["nombre"] for c in consolas]
         juego["generos"] = [g["nombre"] for g in generos]
@@ -80,15 +96,42 @@ class ManagerJuegos(InterfacesJuegos):
         return modelJuegosLeer(**juego)
 
     def crear(self, d):
-        self.controlar(d.desarrolladora_id, d.consola_ids, d.genero_ids, d.año_lanzamiento)
+        if not d.consola_ids or not d.genero_ids:
+            raise DatoInvalido("El juego tiene que tener al menos una consola y un género")
+        if not self.db.execute("SELECT * FROM desarrolladoras WHERE id = %s", (d.desarrolladora_id,)).fetchone():
+            raise NoEncontrado(f"No existe la desarrolladora {d.desarrolladora_id}")
+        mas_antigua = None
+        for consola_id in d.consola_ids:
+            consola = self.db.execute("SELECT * FROM consolas WHERE id = %s", (consola_id,)).fetchone()
+            if consola is None:
+                raise NoEncontrado(f"No existe la consola {consola_id}")
+            if mas_antigua is None or consola["año_lanzamiento"] < mas_antigua["año_lanzamiento"]:
+                mas_antigua = consola
+        for genero_id in d.genero_ids:
+            if not self.db.execute("SELECT * FROM generos WHERE id = %s", (genero_id,)).fetchone():
+                raise NoEncontrado(f"No existe el género {genero_id}")
+        if d.año_lanzamiento < mas_antigua["año_lanzamiento"]:
+            raise DatoInvalido(
+                f"El juego ({d.año_lanzamiento}) no puede ser anterior a su consola más antigua: "
+                f"{mas_antigua['nombre']} ({mas_antigua['año_lanzamiento']})"
+            )
+
         id = uuid.uuid4()
         self.db.execute(
             "INSERT INTO juegos (id, titulo, año_lanzamiento, clasificacion_edad, desarrolladora_id) "
             "VALUES (%s, %s, %s, %s, %s)",
             (id, d.titulo, d.año_lanzamiento, d.clasificacion_edad, d.desarrolladora_id),
         )
-        self.guardar_consolas(id, d.consola_ids)
-        self.guardar_generos(id, d.genero_ids)
+        guardadas = []
+        for consola_id in d.consola_ids:
+            if consola_id not in guardadas:
+                self.db.execute("INSERT INTO juego_consola (juego_id, consola_id) VALUES (%s, %s)", (id, consola_id))
+                guardadas.append(consola_id)
+        guardados = []
+        for genero_id in d.genero_ids:
+            if genero_id not in guardados:
+                self.db.execute("INSERT INTO juego_genero (juego_id, genero_id) VALUES (%s, %s)", (id, genero_id))
+                guardados.append(genero_id)
         self.db.commit()
         return self.buscar(id)
 
@@ -97,30 +140,61 @@ class ManagerJuegos(InterfacesJuegos):
         if actual is None:
             raise NoEncontrado(f"No existe el juego {id}")
 
+        filas = self.db.execute("SELECT consola_id FROM juego_consola WHERE juego_id = %s", (id,)).fetchall()
+        consolas_actuales = [f["consola_id"] for f in filas]
+        filas = self.db.execute("SELECT genero_id FROM juego_genero WHERE juego_id = %s", (id,)).fetchall()
+        generos_actuales = [f["genero_id"] for f in filas]
+
         desarrolladora_id = d.desarrolladora_id or actual["desarrolladora_id"]
         año = d.año_lanzamiento or actual["año_lanzamiento"]
-        consola_ids = d.consola_ids or self.ids_consolas(id)
-        genero_ids = d.genero_ids or self.ids_generos(id)
+        consola_ids = d.consola_ids or consolas_actuales
+        genero_ids = d.genero_ids or generos_actuales
 
-        self.controlar(desarrolladora_id, consola_ids, genero_ids, año)
+        if not consola_ids or not genero_ids:
+            raise DatoInvalido("El juego tiene que tener al menos una consola y un género")
+        if not self.db.execute("SELECT * FROM desarrolladoras WHERE id = %s", (desarrolladora_id,)).fetchone():
+            raise NoEncontrado(f"No existe la desarrolladora {desarrolladora_id}")
+        mas_antigua = None
+        for consola_id in consola_ids:
+            consola = self.db.execute("SELECT * FROM consolas WHERE id = %s", (consola_id,)).fetchone()
+            if consola is None:
+                raise NoEncontrado(f"No existe la consola {consola_id}")
+            if mas_antigua is None or consola["año_lanzamiento"] < mas_antigua["año_lanzamiento"]:
+                mas_antigua = consola
+        for genero_id in genero_ids:
+            if not self.db.execute("SELECT * FROM generos WHERE id = %s", (genero_id,)).fetchone():
+                raise NoEncontrado(f"No existe el género {genero_id}")
+        if año < mas_antigua["año_lanzamiento"]:
+            raise DatoInvalido(
+                f"El juego ({año}) no puede ser anterior a su consola más antigua: "
+                f"{mas_antigua['nombre']} ({mas_antigua['año_lanzamiento']})"
+            )
 
         if d.consola_ids:
-            for consola_id in self.ids_consolas(id):
+            for consola_id in consolas_actuales:
                 if consola_id not in d.consola_ids and self.db.execute(
                     "SELECT * FROM ejemplares WHERE juego_id = %s AND consola_id = %s", (id, consola_id)
                 ).fetchone():
                     raise Conflicto("No se puede quitar una consola que tiene ejemplares de este juego")
             self.db.execute("DELETE FROM juego_consola WHERE juego_id = %s", (id,))
-            self.guardar_consolas(id, d.consola_ids)
+            guardadas = []
+            for consola_id in d.consola_ids:
+                if consola_id not in guardadas:
+                    self.db.execute("INSERT INTO juego_consola (juego_id, consola_id) VALUES (%s, %s)", (id, consola_id))
+                    guardadas.append(consola_id)
 
         if d.genero_ids:
             self.db.execute("DELETE FROM juego_genero WHERE juego_id = %s", (id,))
-            self.guardar_generos(id, d.genero_ids)
+            guardados = []
+            for genero_id in d.genero_ids:
+                if genero_id not in guardados:
+                    self.db.execute("INSERT INTO juego_genero (juego_id, genero_id) VALUES (%s, %s)", (id, genero_id))
+                    guardados.append(genero_id)
 
         self.db.execute(
             "UPDATE juegos SET titulo = %s, año_lanzamiento = %s, clasificacion_edad = %s, desarrolladora_id = %s "
             "WHERE id = %s",
-            (elegir(d.titulo, actual["titulo"]), año, elegir(d.clasificacion_edad, actual["clasificacion_edad"]),
+            (d.titulo or actual["titulo"], año, d.clasificacion_edad or actual["clasificacion_edad"],
              desarrolladora_id, id),
         )
         self.db.commit()
@@ -195,48 +269,3 @@ class ManagerJuegos(InterfacesJuegos):
     def ejemplares(self, id):
         self.buscar(id)
         return ManagerEjemplares(self.db).listar(juego_id=id)
-
-
-    def controlar(self, desarrolladora_id, consola_ids, genero_ids, año):
-        if not consola_ids or not genero_ids:
-            raise DatoInvalido("El juego tiene que tener al menos una consola y un género")
-        if not self.db.execute("SELECT * FROM desarrolladoras WHERE id = %s", (desarrolladora_id,)).fetchone():
-            raise NoEncontrado(f"No existe la desarrolladora {desarrolladora_id}")
-        mas_antigua = None
-        for consola_id in consola_ids:
-            consola = self.db.execute("SELECT * FROM consolas WHERE id = %s", (consola_id,)).fetchone()
-            if consola is None:
-                raise NoEncontrado(f"No existe la consola {consola_id}")
-            if mas_antigua is None or consola["año_lanzamiento"] < mas_antigua["año_lanzamiento"]:
-                mas_antigua = consola
-        for genero_id in genero_ids:
-            if not self.db.execute("SELECT * FROM generos WHERE id = %s", (genero_id,)).fetchone():
-                raise NoEncontrado(f"No existe el género {genero_id}")
-
-        if año < mas_antigua["año_lanzamiento"]:
-            raise DatoInvalido(
-                f"El juego ({año}) no puede ser anterior a su consola más antigua: "
-                f"{mas_antigua['nombre']} ({mas_antigua['año_lanzamiento']})"
-            )
-
-    def guardar_consolas(self, id, consola_ids):
-        guardadas = []
-        for consola_id in consola_ids:
-            if consola_id not in guardadas:
-                self.db.execute("INSERT INTO juego_consola (juego_id, consola_id) VALUES (%s, %s)", (id, consola_id))
-                guardadas.append(consola_id)
-
-    def guardar_generos(self, id, genero_ids):
-        guardados = []
-        for genero_id in genero_ids:
-            if genero_id not in guardados:
-                self.db.execute("INSERT INTO juego_genero (juego_id, genero_id) VALUES (%s, %s)", (id, genero_id))
-                guardados.append(genero_id)
-
-    def ids_consolas(self, id):
-        filas = self.db.execute("SELECT consola_id FROM juego_consola WHERE juego_id = %s", (id,)).fetchall()
-        return [f["consola_id"] for f in filas]
-
-    def ids_generos(self, id):
-        filas = self.db.execute("SELECT genero_id FROM juego_genero WHERE juego_id = %s", (id,)).fetchall()
-        return [f["genero_id"] for f in filas]

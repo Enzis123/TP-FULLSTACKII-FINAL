@@ -2,7 +2,6 @@ import uuid
 from errores import NoEncontrado, Conflicto
 from interfaces.interfaces import InterfacesSocios
 from models.modelSocios import modelSociosLeer
-from managers.funciones import elegir
 from managers.managerPrestamos import ManagerPrestamos
 
 
@@ -43,10 +42,13 @@ class ManagerSocios(InterfacesSocios):
             otro = self.db.execute("SELECT * FROM socios WHERE email = %s", (d.email,)).fetchone()
             if otro and otro["id"] != id:
                 raise Conflicto(f"Ya existe un socio con el email {d.email}")
+        activo = actual.activo
+        if d.activo is not None:
+            activo = d.activo
         self.db.execute(
             "UPDATE socios SET nombre = %s, apellido = %s, email = %s, telefono = %s, activo = %s WHERE id = %s",
-            (elegir(d.nombre, actual.nombre), elegir(d.apellido, actual.apellido), elegir(d.email, actual.email),
-             elegir(d.telefono, actual.telefono), elegir(d.activo, actual.activo), id),
+            (d.nombre or actual.nombre, d.apellido or actual.apellido, d.email or actual.email,
+             d.telefono or actual.telefono, activo, id),
         )
         self.db.commit()
         return self.buscar(id)
@@ -61,4 +63,4 @@ class ManagerSocios(InterfacesSocios):
 
     def historial(self, id):
         self.buscar(id)
-        return ManagerPrestamos(self.db).historial_de_socio(id)
+        return ManagerPrestamos(self.db).listar(socio_id=id)

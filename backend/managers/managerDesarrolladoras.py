@@ -2,7 +2,6 @@ import uuid
 from errores import NoEncontrado, Conflicto
 from interfaces.interfaces import InterfacesDesarrolladoras
 from models.modelDesarrolladoras import modelDesarrolladorasLeer
-from managers.funciones import elegir
 from managers.managerJuegos import ManagerJuegos
 
 
@@ -41,7 +40,7 @@ class ManagerDesarrolladoras(InterfacesDesarrolladoras):
                 raise Conflicto(f"Ya existe la desarrolladora {d.nombre}")
         self.db.execute(
             "UPDATE desarrolladoras SET nombre = %s, pais = %s WHERE id = %s",
-            (elegir(d.nombre, actual.nombre), elegir(d.pais, actual.pais), id),
+            (d.nombre or actual.nombre, d.pais or actual.pais, id),
         )
         self.db.commit()
         return self.buscar(id)

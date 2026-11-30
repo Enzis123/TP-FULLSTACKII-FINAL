@@ -21,20 +21,6 @@ LEFT JOIN consolas c ON c.id = e.consola_id
 """
 
 
-def armar_prestamo(fila):
-    fila["socio"] = fila["socio_apellido"] + ", " + fila["socio_nombre"]
-    fila["estado"] = calcular_estado(fila)
-    return fila
-
-
-def calcular_estado(prestamo):
-    if prestamo["fecha_devolucion"] is not None:
-        return "devuelto"
-    if prestamo["fecha_vencimiento"] < date.today():
-        return "vencido"
-    return "vigente"
-
-
 class ManagerPrestamos(InterfacesPrestamos):
 
     def __init__(self, db):
@@ -56,7 +42,13 @@ class ManagerPrestamos(InterfacesPrestamos):
 
         prestamos = []
         for f in filas:
-            armar_prestamo(f)
+            f["socio"] = f["socio_apellido"] + ", " + f["socio_nombre"]
+            if f["fecha_devolucion"] is not None:
+                f["estado"] = "devuelto"
+            elif f["fecha_vencimiento"] < date.today():
+                f["estado"] = "vencido"
+            else:
+                f["estado"] = "vigente"
             if estado is None or f["estado"] == estado:
                 prestamos.append(modelPrestamosLeer(**f))
         return prestamos
@@ -65,7 +57,14 @@ class ManagerPrestamos(InterfacesPrestamos):
         fila = self.db.execute(SELECT_PRESTAMOS + " WHERE p.id = %s", (id,)).fetchone()
         if fila is None:
             raise NoEncontrado(f"No existe el préstamo {id}")
-        return modelPrestamosLeer(**armar_prestamo(fila))
+        fila["socio"] = fila["socio_apellido"] + ", " + fila["socio_nombre"]
+        if fila["fecha_devolucion"] is not None:
+            fila["estado"] = "devuelto"
+        elif fila["fecha_vencimiento"] < date.today():
+            fila["estado"] = "vencido"
+        else:
+            fila["estado"] = "vigente"
+        return modelPrestamosLeer(**fila)
 
     def crear(self, d):
         fecha_prestamo = d.fecha_prestamo or date.today()
@@ -170,6 +169,3 @@ class ManagerPrestamos(InterfacesPrestamos):
             )
             for f in filas
         ]
-
-    def historial_de_socio(self, socio_id):
-        return self.listar(socio_id=socio_id)

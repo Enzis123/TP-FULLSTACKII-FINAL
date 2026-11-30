@@ -2,7 +2,6 @@ import uuid
 from errores import NoEncontrado, Conflicto
 from interfaces.interfaces import InterfacesGeneros
 from models.modelGeneros import modelGenerosLeer
-from managers.funciones import elegir
 from managers.managerJuegos import ManagerJuegos
 
 
@@ -37,7 +36,7 @@ class ManagerGeneros(InterfacesGeneros):
             otra = self.db.execute("SELECT * FROM generos WHERE nombre = %s", (d.nombre,)).fetchone()
             if otra and otra["id"] != id:
                 raise Conflicto(f"Ya existe el género {d.nombre}")
-        self.db.execute("UPDATE generos SET nombre = %s WHERE id = %s", (elegir(d.nombre, actual.nombre), id))
+        self.db.execute("UPDATE generos SET nombre = %s WHERE id = %s", (d.nombre or actual.nombre, id))
         self.db.commit()
         return self.buscar(id)
 

@@ -2,7 +2,6 @@ import uuid
 from errores import NoEncontrado, Conflicto, DatoInvalido
 from interfaces.interfaces import InterfacesConsolas
 from models.modelConsolas import modelConsolasLeer
-from managers.funciones import elegir
 from managers.managerJuegos import ManagerJuegos
 
 
@@ -41,36 +40,33 @@ class ManagerConsolas(InterfacesConsolas):
             if otra and otra["id"] != id:
                 raise Conflicto(f"Ya existe la consola {d.nombre}")
         if d.año_lanzamiento:
-            self.controlar_año_de_sus_juegos(id, d.año_lanzamiento)
+            juegos = self.db.execute(
+                "SELECT j.id, j.titulo, j.año_lanzamiento FROM juegos j "
+                "LEFT JOIN juego_consola jc ON jc.juego_id = j.id "
+                "WHERE jc.consola_id = %s AND j.año_lanzamiento < %s",
+                (id, d.año_lanzamiento),
+            ).fetchall()
+            for j in juegos:
+                otras = self.db.execute(
+                    "SELECT c.id, c.año_lanzamiento FROM juego_consola jc "
+                    "LEFT JOIN consolas c ON c.id = jc.consola_id WHERE jc.juego_id = %s",
+                    (j["id"],),
+                ).fetchall()
+                mas_antigua = d.año_lanzamiento
+                for c in otras:
+                    if c["id"] != id and c["año_lanzamiento"] < mas_antigua:
+                        mas_antigua = c["año_lanzamiento"]
+                if j["año_lanzamiento"] < mas_antigua:
+                    raise DatoInvalido(
+                        f"No se puede: {j['titulo']} ({j['año_lanzamiento']}) quedaría antes que su consola más antigua"
+                    )
         self.db.execute(
             "UPDATE consolas SET nombre = %s, fabricante = %s, año_lanzamiento = %s WHERE id = %s",
-            (elegir(d.nombre, actual.nombre), elegir(d.fabricante, actual.fabricante),
-             elegir(d.año_lanzamiento, actual.año_lanzamiento), id),
+            (d.nombre or actual.nombre, d.fabricante or actual.fabricante,
+             d.año_lanzamiento or actual.año_lanzamiento, id),
         )
         self.db.commit()
         return self.buscar(id)
-
-    def controlar_año_de_sus_juegos(self, id, año_nuevo):
-        juegos = self.db.execute(
-            "SELECT j.id, j.titulo, j.año_lanzamiento FROM juegos j "
-            "LEFT JOIN juego_consola jc ON jc.juego_id = j.id "
-            "WHERE jc.consola_id = %s AND j.año_lanzamiento < %s",
-            (id, año_nuevo),
-        ).fetchall()
-        for j in juegos:
-            otras = self.db.execute(
-                "SELECT c.id, c.año_lanzamiento FROM juego_consola jc "
-                "LEFT JOIN consolas c ON c.id = jc.consola_id WHERE jc.juego_id = %s",
-                (j["id"],),
-            ).fetchall()
-            mas_antigua = año_nuevo
-            for c in otras:
-                if c["id"] != id and c["año_lanzamiento"] < mas_antigua:
-                    mas_antigua = c["año_lanzamiento"]
-            if j["año_lanzamiento"] < mas_antigua:
-                raise DatoInvalido(
-                    f"No se puede: {j['titulo']} ({j['año_lanzamiento']}) quedaría antes que su consola más antigua"
-                )
 
     def borrar(self, id):
         self.buscar(id)

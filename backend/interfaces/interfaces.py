@@ -148,6 +148,3 @@ class InterfacesPrestamos(ABC):
 
     @abstractmethod
     def vencidos(self): pass
-
-    @abstractmethod
-    def historial_de_socio(self, socio_id): pass
