@@ -271,7 +271,7 @@ El proyecto mantiene la forma de trabajar de [GreenScapes](https://github.com/En
 | Rutas | `/ver_servicios`, `/agregar_servicios`… | `/juegos` con GET, POST, PUT, DELETE | La consigna pide rutas dinámicas (`/juegos/{id}`) y filtros (`?titulo=mario`); el método HTTP dice la acción. |
 | `LEFT JOIN` | Una sola tabla, sin uniones | Las consultas juntan tablas con `LEFT JOIN` | La consigna pide respuestas que combinan varias tablas (por ejemplo, la ficha del juego). |
 | `db.commit()` | Igual | Igual, al final de cada método que guarda | La conexión no guarda sola. Si algo falla antes del commit no se guarda nada, así el préstamo y el cambio del ejemplar quedan siempre juntos. |
-| `FOR UPDATE` | — | Al prestar y devolver | "Reserva" la fila del socio y del ejemplar hasta el commit, para que dos cajeros no presten la misma copia al mismo tiempo. |
+| SQL | `SELECT`, `INSERT`, `UPDATE`, `DELETE` | Lo mismo más `LEFT JOIN` y `ORDER BY` | Se usa el SQL básico que ya conocía. Lo demás (buscar por parte del nombre, contar, elegir la consola más antigua, el id nuevo con `uuid.uuid4()`) se resuelve en Python. |
 | Estado del préstamo | — | Se calcula con las fechas | Si se guardara habría que actualizarlo todos los días para pasar a "vencido". |
 | Fechas del préstamo | — | Fecha concreta (año-mes-día), editable | El cajero pone el día exacto en que vence, en vez de una cantidad de días, y la puede corregir mientras no se devuelva. |
 | Cómo se levanta | `uvicorn main:app --reload` | `fastapi dev main.py` | Es el comando oficial de FastAPI (viene con `fastapi[standard]`) y no hay que escribir `uvicorn`. |

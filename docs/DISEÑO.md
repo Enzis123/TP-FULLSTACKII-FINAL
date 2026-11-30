@@ -69,7 +69,7 @@ routers/routerJuegos.py          interfaces/interfaces.py              managers/
 4. **Historial:** no se borran socios, juegos ni ejemplares que ya tuvieron préstamos, para no perder el historial. Un socio se pone **inactivo**.
 5. **Disponibilidad:** no se cambia a mano. Solo la cambian los préstamos y las devoluciones.
 6. **Copias:** solo se puede cargar un ejemplar para una consola en la que el juego salió (si no, 422). No se le puede quitar una consola a un juego si hay copias para esa consola (409).
-7. **Editar (`PUT`):** solo se cambian los campos que se mandan. Lo que no se manda queda como estaba (`COALESCE` en el SQL).
+7. **Editar (`PUT`):** solo se cambian los campos que se mandan. Lo que no se manda queda como estaba: el manager toma el valor actual y lo vuelve a guardar.
 8. **La fecha de hoy** la pone la API y no la base, porque Supabase usa hora UTC y en Argentina, cerca de la medianoche, eso cambiaría el día.
 9. **Fechas del préstamo:** se cargan como fechas concretas (año-mes-día), no como "cantidad de días". Si no se manda `fecha_prestamo`, se usa la de hoy. El vencimiento no puede ser anterior a la fecha del préstamo (422). En la página, por comodidad, el vencimiento viene propuesto a dos semanas, pero el cajero lo cambia.
 10. **Validaciones:** los models no usan `Field` (para que queden simples como en el TP anterior). Por eso los controles que antes hacía `Field` y siguen siendo necesarios —que el juego tenga al menos una consola y un género, y que el vencimiento no sea antes del préstamo— están en el manager y responden 422.
