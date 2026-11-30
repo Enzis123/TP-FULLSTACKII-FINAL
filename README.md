@@ -65,7 +65,7 @@ TP-FULLSTACKII-FINAL/
 │   ├── socios.html + socios.js
 │   └── style.css
 └── docs/
-    ├── DISEÑO.md                  → documento de diseño (DER, borrados, decisiones, SQL)
+    ├── DISEÑO.md                  → documento de diseño (DER, borrados, decisiones)
     └── graficos/                  → DER, arquitectura y préstamo (Excalidraw)
 ```
 
@@ -132,7 +132,7 @@ El `.env` está en el `.gitignore`, así la contraseña nunca se sube a GitHub.
 
 **4. Las tablas**
 
-Las tablas ya están creadas: se crearon desde Supabase, con el **SQL Editor** del panel. Para armarlas en otra base, se copia el SQL de [docs/DISEÑO.md](docs/DISEÑO.md#6-sql-de-las-tablas) en el **SQL Editor** de Supabase.
+Las tablas ya están creadas: se crearon una por una desde el panel de Supabase, con el botón **Insert** (nueva tabla) del Table Editor.
 
 **5. Levantar la API** (desde la carpeta `backend`)
 
@@ -280,7 +280,7 @@ El proyecto mantiene la forma de trabajar de [GreenScapes](https://github.com/En
 | Confirmar borrar/devolver | `confirm()` | Doble clic en el mismo botón ("¿Seguro?") | Algunos navegadores bloquean la ventanita de `confirm()` y el botón dejaba de funcionar. |
 | Estilo | Verde, tema parques | Retro: negro, rojo y naranja | Va con el tema de juegos viejos (fuentes pixeladas y líneas de televisor). |
 | Comentarios en el código | Algunos | Ninguno | El código queda limpio; la explicación está en este README y en `docs/DISEÑO.md`. |
-| Creación de tablas | `init_db()` en el código | Desde Supabase (SQL Editor) | Las tablas se crean una sola vez, desde el panel de Supabase. El SQL quedó guardado en `docs/DISEÑO.md` por si hay que volver a crearlas. |
+| Creación de tablas | `init_db()` en el código | Desde el panel de Supabase, una por una | Las tablas se crearon una sola vez con el botón **Insert** de Supabase, así que el código no tiene que crearlas. |
 | Datos online | Se perdían cuando Render reiniciaba (SQLite estaba en el servidor) | No se pierden | La base está en Supabase, fuera de Render. En Render solo se carga la variable `NEW_URL_SUPABASE`. |
 
 ---
