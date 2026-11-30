@@ -7,7 +7,7 @@ from routers import (
     routerEjemplares, routerSocios, routerPrestamos,
 )
 
-app = FastAPI(title="Biblioteca de juegos retro")
+app = FastAPI(title="Retrolace")
 
 origenes_permitidos = [
     "https://retrolace.netlify.app",
